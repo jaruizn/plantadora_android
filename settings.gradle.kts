@@ -22,4 +22,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "PlantadoraAndroid"
-include(":app")
+include(":app", ":secure-api", ":secure-core")

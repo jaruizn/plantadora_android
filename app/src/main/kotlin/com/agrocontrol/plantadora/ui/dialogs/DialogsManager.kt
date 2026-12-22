@@ -11,9 +11,17 @@ import com.agrocontrol.plantadora.databinding.DialogPuntoCBinding
 import com.agrocontrol.plantadora.databinding.DialogSelectorPerfilesBinding
 import com.agrocontrol.plantadora.databinding.DialogTecladoAlfanumericoBinding
 import com.agrocontrol.plantadora.databinding.DialogTecladoNumericoBinding
-import com.agrocontrol.plantadora.domain.engine.EstadoCinematico
+import com.agrocontrol.plantadora.domain.model.EstadoCinematico
 import com.agrocontrol.plantadora.domain.model.Patron
-import com.agrocontrol.plantadora.domain.model.PuntoCLogic
+import com.agrocontrol.plantadora.secureapi.SecureModules
+import com.agrocontrol.plantadora.security.LicenseManager
+import com.agrocontrol.plantadora.security.LicenseStatusResult
+import com.agrocontrol.plantadora.telemetry.CrashReporter
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 /**
  * Gestor de diálogos modales basados en layouts XML de Android.
@@ -269,7 +277,7 @@ object DialogsManager {
                 anguloC = nuevo
                 binding.etAnguloC.setText(nuevo)
                 val ang = nuevo.toDoubleOrNull()
-                binding.tvErrorAngulo.visibility = if (ang != null && !PuntoCLogic.esAnguloValido(ang)) View.VISIBLE else View.GONE
+                binding.tvErrorAngulo.visibility = if (ang != null && !SecureModules.puntoCLogic.esAnguloValido(ang)) View.VISIBLE else View.GONE
             }
         }
 
@@ -282,11 +290,11 @@ object DialogsManager {
 
         binding.btnCrearC.isEnabled = (patron.estado == Patron.EstadoPatron.CON_PUNTO_B)
         binding.btnCrearC.setOnClickListener {
-            val ang = PuntoCLogic.calcularAnguloC(patron, cinema.utmX, cinema.utmY)
+            val ang = SecureModules.puntoCLogic.calcularAnguloC(patron, cinema.utmX, cinema.utmY)
             if (ang != null) {
                 anguloC = "%.1f".format(ang)
                 binding.etAnguloC.setText(anguloC)
-                binding.tvErrorAngulo.visibility = if (!PuntoCLogic.esAnguloValido(ang)) View.VISIBLE else View.GONE
+                binding.tvErrorAngulo.visibility = if (!SecureModules.puntoCLogic.esAnguloValido(ang)) View.VISIBLE else View.GONE
             }
         }
 
@@ -298,14 +306,14 @@ object DialogsManager {
             val ang = anguloC.toDoubleOrNull() ?: patron.falsaEscuadra
             val ret = retrasoA.toDoubleOrNull() ?: 0.0
 
-            if (!PuntoCLogic.esAnguloValido(ang)) {
+            if (!SecureModules.puntoCLogic.esAnguloValido(ang)) {
                 binding.tvErrorAngulo.visibility = View.VISIBLE
                 return@setOnClickListener
             }
 
             val mod = patron.copy(falsaEscuadra = ang)
             if (ret != 0.0) {
-                val nuevoA = PuntoCLogic.desplazarPuntoA(mod, ret)
+                val nuevoA = SecureModules.puntoCLogic.desplazarPuntoA(mod, ret)
                 if (nuevoA != null) mod.fijarPuntoA(nuevoA)
             }
             mod.calcularPatron()
@@ -314,5 +322,132 @@ object DialogsManager {
         }
 
         dialog.show()
+    }
+
+    fun mostrarDialogoLicencia(
+        context: Context,
+        scope: CoroutineScope,
+        bloqueante: Boolean = false,
+        onLicenciaValida: () -> Unit = {}
+    ) {
+        val lm = LicenseManager.getInstance(context)
+        val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+
+        val root = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(36, 24, 36, 16)
+        }
+
+        val tvEstado = TextView(context).apply {
+            textSize = 14f
+            setPadding(0, 0, 0, 12)
+        }
+        val tvHwInfo = TextView(context).apply {
+            textSize = 12f
+            setTextColor(Color.DKGRAY)
+            setPadding(0, 0, 0, 12)
+            text = "Keystore: ${lm.getKeystoreDescription()}\n" +
+                "Host ID: ${lm.getHardwareHostId()}\n" +
+                "Fingerprint: ${lm.getDeviceFingerprint().take(16)}..."
+        }
+        val etClave = EditText(context).apply {
+            hint = "Clave de licencia (ej. XXXX-XXXX-XXXX-XXXX)"
+            isSingleLine = true
+        }
+        val tvProgreso = TextView(context).apply {
+            textSize = 13f
+            setTextColor(Color.parseColor("#0284C7"))
+            setPadding(0, 8, 0, 0)
+        }
+
+        fun refrescarEstado() {
+            val status = lm.checkLicenseStatus()
+            tvEstado.text = when (status) {
+                is LicenseStatusResult.Valid -> {
+                    val p = status.payload
+                    val exp = dateFmt.format(Date(p.expiresAt * 1000L))
+                    val auth = lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)
+                    "Estado: ACTIVA (${p.customerName})\n" +
+                        "Clave: ${p.licenseKey}\n" +
+                        "Módulos: ${p.allowedModules.joinToString(", ")}\n" +
+                        "Módulo PLANTADORA: ${if (auth) "AUTORIZADO" else "NO AUTORIZADO"}\n" +
+                        "Caduca: $exp"
+                }
+                is LicenseStatusResult.NotActivated -> "Estado: SIN LICENCIA\n${status.reason}"
+                is LicenseStatusResult.Expired -> "Estado: CADUCADA (${dateFmt.format(Date(status.expirationDate * 1000L))})"
+                is LicenseStatusResult.NotYetValid -> "Estado: NO VÁLIDA TODAVÍA"
+                is LicenseStatusResult.OfflineGracePeriodExceeded ->
+                    "Estado: PERIODO OFFLINE EXCEDIDO (${status.daysOffline}/${status.maxDays} días)"
+                is LicenseStatusResult.ClockRollbackDetected -> "Estado: RELOJ ALTERADO\n${status.detail}"
+                is LicenseStatusResult.InvalidSignature -> "Estado: FIRMA INVÁLIDA\n${status.reason}"
+                is LicenseStatusResult.HardwareMismatch -> "Estado: ERROR HARDWARE\n${status.reason}"
+            }
+        }
+
+        refrescarEstado()
+
+        root.addView(tvEstado)
+        root.addView(tvHwInfo)
+        root.addView(TextView(context).apply { text = "Clave de activación:"; textSize = 12f })
+        root.addView(etClave)
+        root.addView(tvProgreso)
+
+        val builder = AlertDialog.Builder(context)
+            .setTitle("Licencia Plantadora")
+            .setView(root)
+            .setCancelable(!bloqueante)
+            .setPositiveButton("Activar", null)
+            .setNeutralButton("Sincronizar / Check-in", null)
+
+        if (!bloqueante) {
+            builder.setNegativeButton("Cerrar", null)
+        }
+
+        val dialog = builder.create()
+        dialog.show()
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+            val key = etClave.text.toString().trim()
+            val url = lm.getServerUrl()
+            if (key.isEmpty()) {
+                tvProgreso.text = "Introduce una clave de licencia."
+                return@setOnClickListener
+            }
+            scope.launch {
+                try {
+                    lm.activate(key, url) { msg -> tvProgreso.post { tvProgreso.text = msg } }
+                    CrashReporter.syncPendingCrashes(url)
+                    refrescarEstado()
+                    if (lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)) {
+                        onLicenciaValida()
+                        dialog.dismiss()
+                    } else {
+                        tvProgreso.text = "Licencia activada, pero no incluye el módulo PLANTADORA."
+                    }
+                } catch (e: Exception) {
+                    tvProgreso.text = "Error: ${e.message ?: "No se pudo activar"}"
+                }
+            }
+        }
+
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+            val url = lm.getServerUrl()
+            scope.launch {
+                try {
+                    val res = lm.checkIn(url) { msg -> tvProgreso.post { tvProgreso.text = msg } }
+                    CrashReporter.syncPendingCrashes(url)
+                    refrescarEstado()
+                    val statusStr = res.optString("status", "")
+                    if (lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)) {
+                        onLicenciaValida()
+                        dialog.dismiss()
+                    } else {
+                        tvProgreso.text = "Check-in completado ($statusStr). Pendiente de asignación."
+                    }
+                } catch (e: Exception) {
+                    tvProgreso.text = "Error check-in: ${e.message ?: "Sin conexión"}"
+                }
+            }
+        }
     }
 }

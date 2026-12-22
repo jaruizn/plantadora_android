@@ -5,7 +5,7 @@ import android.graphics.*
 import android.util.AttributeSet
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import com.agrocontrol.plantadora.domain.engine.EstadoPlantado
+import com.agrocontrol.plantadora.domain.model.EstadoPlantado
 import com.agrocontrol.plantadora.domain.model.*
 import kotlin.math.roundToInt
 

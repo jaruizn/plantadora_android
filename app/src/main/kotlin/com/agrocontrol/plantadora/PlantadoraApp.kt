@@ -1,12 +1,16 @@
 package com.agrocontrol.plantadora
 
 import android.app.Application
-import android.util.Log
+import com.agrocontrol.plantadora.telemetry.CrashReporter
 import com.agrocontrol.plantadora.ui.SoundManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 
 /**
  * Clase Application principal de la plantadora.
- * Inicializa dependencias globales y configura el watchdog de recuperación.
+ * Inicializa dependencias globales, CrashReporter y sincronización de telemetría.
  */
 class PlantadoraApp : Application() {
 
@@ -17,22 +21,16 @@ class PlantadoraApp : Application() {
     }
 
     val soundManager: SoundManager by lazy { SoundManager(this) }
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
         super.onCreate()
         instance = this
 
-        // Watchdog global: captura excepciones no controladas y reinicia la app
-        setupGlobalExceptionHandler()
-    }
-
-    private fun setupGlobalExceptionHandler() {
-        val defaultHandler = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            Log.e(TAG, "Excepción no controlada en hilo ${thread.name}", throwable)
-            // TODO: Guardar log de crash en almacenamiento persistente
-            // TODO: Programar reinicio automático si se requiere (AlarmManager + PendingIntent)
-            defaultHandler?.uncaughtException(thread, throwable)
+        CrashReporter.init(this)
+        CrashReporter.addBreadcrumb("PlantadoraApp onCreate")
+        appScope.launch {
+            CrashReporter.syncPendingCrashes()
         }
     }
 }

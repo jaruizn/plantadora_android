@@ -3,7 +3,13 @@ package com.agrocontrol.plantadora.data.hardware
 import android.content.Context
 import android.hardware.usb.UsbDevice
 import android.hardware.usb.UsbManager
+import com.agrocontrol.plantadora.domain.model.AxPullMode
 import com.agrocontrol.plantadora.domain.model.Configuracion
+import com.agrocontrol.plantadora.domain.model.EstadoHardware
+import com.agrocontrol.plantadora.secureapi.Ax021911Api
+import com.agrocontrol.plantadora.secureapi.CanControllerApi
+import com.agrocontrol.plantadora.secureapi.SecureModules
+import com.agrocontrol.plantadora.security.SecureModuleLoader
 import com.hoho.android.usbserial.driver.UsbSerialPort
 import com.hoho.android.usbserial.driver.UsbSerialProber
 import kotlinx.coroutines.*
@@ -12,42 +18,34 @@ import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Servicio de control de hardware.
- *
- * Hardware controlado:
- *  - Bus CANopen (Axiomatic AX021911 vía SocketCAN `can0`):
- *      · Entrada 1 (UI1, bit 0 de 6000h:01) ← Sensor 1 (antes CTS)
- *      · Entrada 2 (UI2, bit 1 de 6000h:01) ← Sensor 2 (antes DSR)
- *      · Salida 1  (PO1, bit 0 de 6200h:01) → Electroválvula plantado / avanzar (antes RTS)
- *      · Salida 2  (PO2, bit 1 de 6200h:01) → Electroválvula retorno pistón (antes DTR)
- *      · Salida 3  (PO3, bit 2 de 6200h:01) → Desplazador lateral izquierda (antes RTS desplazador)
- *      · Salida 4  (PO4, bit 3 de 6200h:01) → Desplazador lateral derecha (antes DTR desplazador)
- *  - Puertos USB-Serial (usb-serial-for-android):
- *      · GPS NMEA y sensor inclinómetro
+ * Delega la comunicación CANopen (`CanController` / `Ax021911`) a `:secure-core` vía `SecureModules`.
  */
-@OptIn(ExperimentalUnsignedTypes::class)
 class HardwareIoService(
     private val usbManager: UsbManager,
     private val configuracion: Configuracion,
     private val context: Context? = null
 ) {
-    // ── Estado publicado ──────────────────────────────────────────────────────
-
     private val _estadoHw = MutableStateFlow(EstadoHardware())
     val estadoHw: StateFlow<EstadoHardware> = _estadoHw
-
-    // ── Puertos USB-Serial (GPS e inclinómetro) ───────────────────────────────
 
     private var puertoGps: UsbSerialPort? = null
     private var puertoInclinometro: UsbSerialPort? = null
 
     private val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
 
-    // ── Apertura de puertos y bus CAN ─────────────────────────────────────────
+    private val canController: CanControllerApi
+        get() = SecureModules.canController
+
+    private val ax021911: Ax021911Api
+        get() = SecureModules.ax021911
 
     suspend fun abrirPuertoControl(): Boolean = withContext(Dispatchers.IO) {
+        if (!SecureModuleLoader.isSessionUnlocked()) {
+            return@withContext false
+        }
         registrarCallbacksAx()
         val iface = resolverInterfazCan()
-        val opened = CanController.start(
+        val opened = canController.start(
             context = context,
             interfaceName = iface,
             baudRate = configuracion.canBaudRate
@@ -63,8 +61,9 @@ class HardwareIoService(
 
     suspend fun abrirPuertoDesplazador(): Boolean = withContext(Dispatchers.IO) {
         if (!configuracion.desplazador) return@withContext true
-        if (CanController.isOpen) {
-            if (!Ax021911.controllDetected) iniciarControladorAx()
+        if (!SecureModuleLoader.isSessionUnlocked()) return@withContext false
+        if (canController.isOpen) {
+            if (!ax021911.controllDetected) iniciarControladorAx()
             publicarEstado()
             return@withContext true
         }
@@ -89,30 +88,31 @@ class HardwareIoService(
     }
 
     private fun registrarCallbacksAx() {
-        CanController.onFrameReceived = { canId, len, data ->
-            if (Ax021911.handlesCobId(canId)) {
-                Ax021911.onDataRead(canId, len, data)
+        val ax = ax021911
+        canController.onFrameReceived = { canId, len, data ->
+            if (ax.handlesCobId(canId)) {
+                ax.onDataRead(canId, len, data)
             }
         }
-        Ax021911.onDigitalInputsChangedCallback = { _, _, _ ->
+        ax.onDigitalInputsChangedCallback = { _, _, _ ->
             publicarEstado()
         }
-        Ax021911.onDetectedCallback = {
+        ax.onDetectedCallback = {
             publicarEstado()
         }
-        Ax021911.onConfiguredCallback = {
+        ax.onConfiguredCallback = {
             publicarEstado()
         }
     }
 
     private fun iniciarControladorAx() {
         val pullMode = when (configuracion.entradasPullMode) {
-            Ax021911.PullMode.DISABLED.code -> Ax021911.PullMode.DISABLED
-            Ax021911.PullMode.PULLUP.code -> Ax021911.PullMode.PULLUP
-            else -> Ax021911.PullMode.PULLDOWN
+            AxPullMode.DISABLED.code -> AxPullMode.DISABLED
+            AxPullMode.PULLUP.code -> AxPullMode.PULLUP
+            else -> AxPullMode.PULLDOWN
         }
-        Ax021911.init(
-            targetNodeId = configuracion.canNodeId.coerceIn(1, 127).toUByte(),
+        ax021911.initNode(
+            targetNodeId = configuracion.canNodeId.coerceIn(1, 127),
             pullMode = pullMode,
             debounceMs = configuracion.entradasDebounceMs
         )
@@ -137,25 +137,23 @@ class HardwareIoService(
         }
     }
 
-    // ── Salidas digitales (Electroválvulas vía AX021911 PO1 y PO2) ────────────
-
     fun salida1(estado: Boolean) {
-        Ax021911.setDigitalOutput(Ax021911.OUTPUT_SALIDA_1, estado)
+        if (!SecureModuleLoader.isSessionUnlocked()) return
+        ax021911.setDigitalOutput(Ax021911Api.OUTPUT_SALIDA_1, estado)
         publicarEstado()
     }
 
     fun salida2(estado: Boolean) {
-        Ax021911.setDigitalOutput(Ax021911.OUTPUT_SALIDA_2, estado)
+        if (!SecureModuleLoader.isSessionUnlocked()) return
+        ax021911.setDigitalOutput(Ax021911Api.OUTPUT_SALIDA_2, estado)
         publicarEstado()
     }
 
-    // ── Entradas digitales (Sensores vía AX021911 UI1 y UI2) ──────────────────
+    fun entrada1(): Boolean =
+        if (SecureModuleLoader.isSessionUnlocked()) ax021911.getDigitalInput(Ax021911Api.INPUT_SENSOR_1) else false
 
-    fun entrada1(): Boolean = Ax021911.getDigitalInput(Ax021911.INPUT_SENSOR_1)
-
-    fun entrada2(): Boolean = Ax021911.getDigitalInput(Ax021911.INPUT_SENSOR_2)
-
-    // ── Desplazador hidráulico (vía AX021911 PO3 y PO4) ───────────────────────
+    fun entrada2(): Boolean =
+        if (SecureModuleLoader.isSessionUnlocked()) ax021911.getDigitalInput(Ax021911Api.INPUT_SENSOR_2) else false
 
     private var contadorDesplazador = 0
 
@@ -166,65 +164,54 @@ class HardwareIoService(
     }
 
     fun salidaIzq(estado: Boolean) {
-        if (configuracion.desplazador && (CanController.isOpen || Ax021911.configured)) {
+        if (!SecureModuleLoader.isSessionUnlocked()) return
+        if (configuracion.desplazador && (canController.isOpen || ax021911.configured)) {
             val activo = estado && contadorDesplazador < configuracion.pulsosDesplazador
-            Ax021911.setDigitalOutput(Ax021911.OUTPUT_DESPLAZADOR_IZQ, activo)
+            ax021911.setDigitalOutput(Ax021911Api.OUTPUT_DESPLAZADOR_IZQ, activo)
             publicarEstado()
         }
     }
 
     fun salidaDer(estado: Boolean) {
-        if (configuracion.desplazador && (CanController.isOpen || Ax021911.configured)) {
+        if (!SecureModuleLoader.isSessionUnlocked()) return
+        if (configuracion.desplazador && (canController.isOpen || ax021911.configured)) {
             val activo = estado && contadorDesplazador < configuracion.pulsosDesplazador
-            Ax021911.setDigitalOutput(Ax021911.OUTPUT_DESPLAZADOR_DER, activo)
+            ax021911.setDigitalOutput(Ax021911Api.OUTPUT_DESPLAZADOR_DER, activo)
             publicarEstado()
         }
     }
 
-    // ── Listado de dispositivos USB disponibles ───────────────────────────────
-
     fun listarDispositivosUsb(): List<UsbDevice> =
         usbManager.deviceList.values.toList()
 
-    // ── Publicación de estado ─────────────────────────────────────────────────
-
     private fun publicarEstado() {
+        if (!SecureModuleLoader.isSessionUnlocked()) return
+        val ax = ax021911
+        val can = canController
         _estadoHw.value = EstadoHardware(
             sensor1 = entrada1(),
             sensor2 = entrada2(),
-            valvulaActiva = Ax021911.getDigitalOutput(Ax021911.OUTPUT_SALIDA_1),
-            desplazadorIzq = Ax021911.getDigitalOutput(Ax021911.OUTPUT_DESPLAZADOR_IZQ),
-            desplazadorDer = Ax021911.getDigitalOutput(Ax021911.OUTPUT_DESPLAZADOR_DER),
-            puertoControlAbierto = CanController.isOpen || Ax021911.configured,
+            valvulaActiva = ax.getDigitalOutput(Ax021911Api.OUTPUT_SALIDA_1),
+            desplazadorIzq = ax.getDigitalOutput(Ax021911Api.OUTPUT_DESPLAZADOR_IZQ),
+            desplazadorDer = ax.getDigitalOutput(Ax021911Api.OUTPUT_DESPLAZADOR_DER),
+            puertoControlAbierto = can.isOpen || ax.configured,
             puertoGpsAbierto = puertoGps?.isOpen ?: false,
-            controladorCanDetectado = Ax021911.controllDetected,
-            controladorCanConfigurado = Ax021911.configured
+            controladorCanDetectado = ax.controllDetected,
+            controladorCanConfigurado = ax.configured
         )
     }
 
     fun cerrar() {
         scope.cancel()
-        Ax021911.onDigitalInputsChangedCallback = null
-        Ax021911.onDetectedCallback = null
-        Ax021911.onConfiguredCallback = null
-        Ax021911.destroy()
-        CanController.onFrameReceived = null
-        CanController.stop()
+        if (SecureModuleLoader.isSessionUnlocked()) {
+            ax021911.onDigitalInputsChangedCallback = null
+            ax021911.onDetectedCallback = null
+            ax021911.onConfiguredCallback = null
+            ax021911.destroy()
+            canController.onFrameReceived = null
+            canController.stop()
+        }
         listOf(puertoGps, puertoInclinometro)
             .forEach { try { it?.close() } catch (_: Exception) {} }
     }
 }
-
-// ── DTO de estado del hardware ────────────────────────────────────────────────
-
-data class EstadoHardware(
-    val sensor1: Boolean = false,
-    val sensor2: Boolean = false,
-    val valvulaActiva: Boolean = false,
-    val desplazadorIzq: Boolean = false,
-    val desplazadorDer: Boolean = false,
-    val puertoControlAbierto: Boolean = false,
-    val puertoGpsAbierto: Boolean = false,
-    val controladorCanDetectado: Boolean = false,
-    val controladorCanConfigurado: Boolean = false
-)

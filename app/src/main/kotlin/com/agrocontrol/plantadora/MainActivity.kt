@@ -21,11 +21,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.agrocontrol.plantadora.databinding.ActivityMainBinding
-import com.agrocontrol.plantadora.domain.engine.FixQuality
 import com.agrocontrol.plantadora.domain.model.Campo
+import com.agrocontrol.plantadora.domain.model.EstadoCinematico
+import com.agrocontrol.plantadora.domain.model.FixQuality
 import com.agrocontrol.plantadora.domain.model.Matrix2D
 import com.agrocontrol.plantadora.domain.model.Patron
 import com.agrocontrol.plantadora.domain.model.Plantadora
+import com.agrocontrol.plantadora.security.LicenseManager
+import com.agrocontrol.plantadora.telemetry.CrashReporter
 import com.agrocontrol.plantadora.ui.EstadoApp
 import com.agrocontrol.plantadora.ui.GuidanceViewModel
 import com.agrocontrol.plantadora.ui.SoundLayoutInflater
@@ -115,6 +118,33 @@ class MainActivity : AppCompatActivity() {
 
         observeViewModel()
         verificarYConfigurarAlmacenamiento()
+        verificarLicenciaAlInicio()
+    }
+
+    private fun verificarLicenciaAlInicio() {
+        val lm = LicenseManager.getInstance(this)
+        val autorizada = lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)
+        if (autorizada) {
+            viewModel.inicializarMotoresSiAutorizado()
+        }
+
+        lifecycleScope.launch {
+            runCatching {
+                lm.checkIn()
+                CrashReporter.syncPendingCrashes(lm.getServerUrl())
+            }
+            if (lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)) {
+                viewModel.inicializarMotoresSiAutorizado()
+            } else {
+                DialogsManager.mostrarDialogoLicencia(
+                    context = this@MainActivity,
+                    scope = lifecycleScope,
+                    bloqueante = true
+                ) {
+                    viewModel.inicializarMotoresSiAutorizado()
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -574,6 +604,16 @@ class MainActivity : AppCompatActivity() {
             cfg.btnIdioma.text = if (actual.equals("ESPAÑOL", ignoreCase = true)) "ENGLISH" else "ESPAÑOL"
         }
 
+        cfg.btnLicencia.setOnClickListener {
+            DialogsManager.mostrarDialogoLicencia(
+                context = this,
+                scope = lifecycleScope,
+                bloqueante = false
+            ) {
+                viewModel.inicializarMotoresSiAutorizado()
+            }
+        }
+
         cfg.etValvulaMaximo.setOnClickListener {
             DialogsManager.mostrarTecladoNumerico(this, cfg.etValvulaMaximo.text.toString(), soloEntero = true) {
                 cfg.etValvulaMaximo.setText(it)
@@ -873,7 +913,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun actualizarBarraGps(cinema: com.agrocontrol.plantadora.domain.engine.EstadoCinematico) {
+    private fun actualizarBarraGps(cinema: EstadoCinematico) {
         val b = binding.includeBarraEstadoGps
         val (textoFix, colorFix) = when (cinema.fixQuality) {
             FixQuality.RTK -> Pair("RTK", Color.parseColor("#00E676"))
@@ -889,7 +929,7 @@ class MainActivity : AppCompatActivity() {
         b.tvInclinacion.text = "INCL: %.1f°".format(cinema.inclGrados)
     }
 
-    private fun actualizarPanelDiagnostico(cinema: com.agrocontrol.plantadora.domain.engine.EstadoCinematico) {
+    private fun actualizarPanelDiagnostico(cinema: EstadoCinematico) {
         val d = binding.tabTrabajoView.includePanelDiag
         d.tvDiagLatitud.text = "Lat: %.6f".format(cinema.latitud)
         d.tvDiagLongitud.text = "Lon: %.6f".format(cinema.longitud)

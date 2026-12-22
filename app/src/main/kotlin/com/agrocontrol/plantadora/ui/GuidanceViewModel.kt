@@ -5,15 +5,13 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.agrocontrol.plantadora.PlantadoraApp
-import com.agrocontrol.plantadora.data.hardware.EstadoHardware
-import com.agrocontrol.plantadora.data.hardware.HardwareIoService
-import com.agrocontrol.plantadora.data.nmea.NmeaParser
-import com.agrocontrol.plantadora.data.nmea.TramaGGA
-import com.agrocontrol.plantadora.data.nmea.TramaHDT
-import com.agrocontrol.plantadora.data.nmea.TramaVTG
 import com.agrocontrol.plantadora.data.repository.PerfilesRepository
-import com.agrocontrol.plantadora.domain.engine.*
 import com.agrocontrol.plantadora.domain.model.*
+import com.agrocontrol.plantadora.secureapi.GpsProcessorApi
+import com.agrocontrol.plantadora.secureapi.PlantingEngineApi
+import com.agrocontrol.plantadora.secureapi.SecureModules
+import com.agrocontrol.plantadora.security.LicenseManager
+import com.agrocontrol.plantadora.security.SecureModuleLoader
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
 
@@ -86,18 +84,20 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     // ── Motores ───────────────────────────────────────────────────────────────
 
-    private lateinit var gpsProcessor: GpsProcessor
-    private lateinit var plantingEngine: PlantingEngine
+    private lateinit var gpsProcessor: GpsProcessorApi
+    private lateinit var plantingEngine: PlantingEngineApi
 
     // ── Estado de UI derivado ─────────────────────────────────────────────────
 
+    private val _estadoCinematicoFallback = MutableStateFlow(EstadoCinematico())
     val estadoCinematico: StateFlow<EstadoCinematico> get() =
         if (::gpsProcessor.isInitialized) gpsProcessor.estado
-        else MutableStateFlow(EstadoCinematico())
+        else _estadoCinematicoFallback
 
+    private val _estadoPlantadoFallback = MutableStateFlow(EstadoPlantado())
     val estadoPlantado: StateFlow<EstadoPlantado> get() =
         if (::plantingEngine.isInitialized) plantingEngine.estadoPlantado
-        else MutableStateFlow(EstadoPlantado())
+        else _estadoPlantadoFallback
 
     private val _estadoHardware = MutableStateFlow(EstadoHardware())
     val estadoHardware: StateFlow<EstadoHardware> = _estadoHardware
@@ -125,9 +125,6 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         _configuracion.value = config
         soundManager.habilitado = config.sonidoHabilitado
 
-        gpsProcessor = GpsProcessor(config)
-        plantingEngine = PlantingEngine(config)
-
         // Cargar perfiles activos
         _patron.value = if (config.patronActivo.isNotBlank()) {
             repo.leerPatron(config.patronActivo + ".json")
@@ -139,9 +136,23 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
             repo.leerCampo(config.campoActivo + ".json")
         } else null
 
-        plantadora.value?.let { gpsProcessor.alturaMastil = it.altura }
-
         cargarListasPerfiles()
+        inicializarMotoresSiAutorizado()
+    }
+
+    fun inicializarMotoresSiAutorizado() {
+        val lm = LicenseManager.getInstance(getApplication())
+        if (!SecureModuleLoader.isSessionUnlocked() || !lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)) {
+            return
+        }
+        val config = _configuracion.value
+        if (!::gpsProcessor.isInitialized) {
+            gpsProcessor = SecureModules.core.createGpsProcessor(config)
+        }
+        if (!::plantingEngine.isInitialized) {
+            plantingEngine = SecureModules.core.createPlantingEngine(config)
+        }
+        _plantadora.value?.let { gpsProcessor.alturaMastil = it.altura }
         lanzarBuclePlantado()
         lanzarMonitorAudioGps()
     }
@@ -287,15 +298,22 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
             lista.add(linea)
             _trazasNmea.value = lista
         }
-        if (!::gpsProcessor.isInitialized) return
+        if (!::gpsProcessor.isInitialized || !SecureModuleLoader.isSessionUnlocked()) return
         viewModelScope.launch(Dispatchers.Default) {
-            when (val trama = NmeaParser.parsear(linea)) {
+            when (val trama = SecureModules.nmeaParser.parsear(linea)) {
                 is TramaGGA -> {
+                    LicenseManager.updateLastKnownGps(getApplication(), trama.data.latitud, trama.data.longitud)
                     gpsProcessor.procesarGga(trama.data)
                     actualizarMalla()
                 }
                 is TramaVTG -> gpsProcessor.procesarVtg(trama.velocidadKm, trama.rumboVerdadero)
                 is TramaHDT -> gpsProcessor.procesarHdt(trama.heading)
+                is TramaRMC -> {
+                    trama.utcMillis?.let { utcMs ->
+                        LicenseManager.getInstance(getApplication()).updateGpsTime(utcMs)
+                    }
+                    LicenseManager.updateLastKnownGps(getApplication(), trama.latitud, trama.longitud)
+                }
                 else -> Unit
             }
         }
@@ -316,7 +334,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         val metrosX = anchoPx / zoomVal
         val metrosY = altoPx  / zoomVal
 
-        val malla = Calculos.calcularMalla(
+        val malla = SecureModules.calculos.calcularMalla(
             p = puntoLocal,
             xmin = puntoLocal.x - metrosX,
             ymin = puntoLocal.y - metrosY,
@@ -387,14 +405,18 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     fun seleccionarPlantadora(nombre: String) = viewModelScope.launch {
         val pl = repo.leerPlantadora("$nombre.json")
         _plantadora.value = pl
-        pl?.let { gpsProcessor.alturaMastil = it.altura }
+        if (::gpsProcessor.isInitialized) {
+            pl?.let { gpsProcessor.alturaMastil = it.altura }
+        }
         _configuracion.value = _configuracion.value.copy(plantadoraActiva = nombre)
         repo.guardarConfiguracion(_configuracion.value)
     }
 
     fun guardarPlantadora(plantadora: Plantadora) = viewModelScope.launch {
         _plantadora.value = plantadora
-        gpsProcessor.alturaMastil = plantadora.altura
+        if (::gpsProcessor.isInitialized) {
+            gpsProcessor.alturaMastil = plantadora.altura
+        }
         repo.guardarPlantadora(plantadora)
         _configuracion.value = _configuracion.value.copy(plantadoraActiva = plantadora.nombre)
         repo.guardarConfiguracion(_configuracion.value)
