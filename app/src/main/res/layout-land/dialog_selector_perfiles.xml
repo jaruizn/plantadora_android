@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/dialogSelectorRoot"
+    android:layout_width="540dp"
+    android:layout_height="420dp"
+    android:background="#FAFAFA"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:id="@+id/tvSelectorTitulo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="Seleccionar Perfil"
+        android:textColor="#1565C0"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <ListView
+        android:id="@+id/lvPerfiles"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_marginBottom="12dp"
+        android:layout_weight="1"
+        android:background="#FFFFFF"
+        android:choiceMode="singleChoice"
+        android:divider="#CFD8DC"
+        android:dividerHeight="1dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnBorrarPerfil"
+            android:layout_width="120dp"
+            android:layout_height="match_parent"
+            android:backgroundTint="#B71C1C"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="Borrar"
+            android:textColor="#FFFFFF"
+            android:textSize="14dp"
+            app:icon="@drawable/ic_goma"
+            app:iconSize="30dp" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelarSelector"
+            android:layout_width="130dp"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="8dp"
+            android:backgroundTint="#455A64"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="Cancelar"
+            android:textColor="#FFFFFF"
+            android:textSize="14dp"
+            app:icon="@drawable/ic_cancelar"
+            app:iconSize="30dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAceptarSelector"
+            android:layout_width="140dp"
+            android:layout_height="match_parent"
+            android:backgroundTint="#1B5E20"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="Aceptar"
+            android:textColor="#FFFFFF"
+            android:textSize="14dp"
+            android:textStyle="bold"
+            app:icon="@drawable/ic_aceptar"
+            app:iconSize="30dp" />
+    </LinearLayout>
+
+</LinearLayout>

@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/dialogPuntoCRoot"
+    android:layout_width="680dp"
+    android:layout_height="wrap_content"
+    android:background="#F5F5F5"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="Editor de Coordenadas / Falsa Escuadra"
+        android:textColor="#1A237E"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <!-- Telemetría GPS actual -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="#FFFFFF"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/tvPuntoCLat"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Lat: 0.000000"
+            android:textColor="#37474F"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvPuntoCLon"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Lon: 0.000000"
+            android:textColor="#37474F"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvPuntoCUtmX"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="UtmX: 0.00"
+            android:textColor="#37474F"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvPuntoCUtmY"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="UtmY: 0.00"
+            android:textColor="#37474F"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Puntos A y B -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:background="#FFFFFF"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <TextView
+            android:id="@+id/tvPuntoCA"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Punto A: (0.00, 0.00)"
+            android:textColor="#37474F"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tvPuntoCB"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Punto B: (0.00, 0.00)"
+            android:textColor="#37474F"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <!-- Parámetros de Ángulo y Falsa Escuadra -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="10dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <LinearLayout
+            android:layout_width="180dp"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Ángulo A-B-C (°)"
+                android:textColor="#546E7A"
+                android:textSize="11sp" />
+
+            <EditText
+                android:id="@+id/etAnguloC"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:inputType="numberDecimal"
+                android:text="90.0"
+                android:textColor="#212121"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCrearC"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:backgroundTint="#1565C0"
+            android:text="Crear C desde GPS"
+            android:textColor="#FFFFFF"
+            android:textSize="13sp"
+            app:icon="@drawable/ic_coordenadas"
+            app:iconSize="36dp" />
+
+        <LinearLayout
+            android:layout_width="180dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:background="#FFFFFF"
+            android:orientation="vertical"
+            android:padding="6dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Retrasar Punto A (m)"
+                android:textColor="#546E7A"
+                android:textSize="11sp" />
+
+            <EditText
+                android:id="@+id/etRetrasoPuntoA"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:focusable="false"
+                android:inputType="numberDecimal"
+                android:text="0.0"
+                android:textColor="#212121"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/tvErrorAngulo"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:text="⚠ Ángulo fuera del rango válido (45°-135° ó 225°-315°)"
+        android:textColor="#D32F2F"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- Botones de Acción -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="end"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnCancelarPuntoC"
+            android:layout_width="140dp"
+            android:layout_height="48dp"
+            android:layout_marginEnd="10dp"
+            android:backgroundTint="#455A64"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="Cancelar"
+            android:textColor="#FFFFFF"
+            android:textSize="14dp"
+            app:icon="@drawable/ic_cancelar"
+            app:iconSize="36dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnAceptarPuntoC"
+            android:layout_width="140dp"
+            android:layout_height="48dp"
+            android:backgroundTint="#1B5E20"
+            android:paddingLeft="4dp"
+            android:paddingRight="4dp"
+            android:text="Aceptar"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            app:icon="@drawable/ic_aceptar"
+            app:iconSize="36dp" />
+    </LinearLayout>
+
+</LinearLayout>

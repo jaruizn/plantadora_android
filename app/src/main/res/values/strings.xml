@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Plantadora</string>
+
+    <!-- Pantalla principal - Barra de estado -->
+    <string name="status_vel">%1$.1f km/h</string>
+    <string name="status_rumbo">%1$.0f°</string>
+    <string name="status_diferencial">RTK</string>
+    <string name="status_dgps">DGPS</string>
+    <string name="status_sin_correccion">GPS</string>
+    <string name="status_sin_fix">SIN FIX</string>
+    <string name="status_plantas">Plantas: %1$d</string>
+    <string name="status_ancho">Ancho: %1$.2f m</string>
+    <string name="status_distancia">Dist: %1$.2f m</string>
+
+    <!-- Botones principales -->
+    <string name="boton_comenzar">Comenzar</string>
+    <string name="boton_parar">Parar</string>
+    <string name="boton_zoom_mas">Zoom +</string>
+    <string name="boton_zoom_menos">Zoom -</string>
+    <string name="boton_punto_a">Punto A</string>
+    <string name="boton_punto_b">Punto B</string>
+    <string name="boton_abrir">Abrir</string>
+    <string name="boton_anadir">Añadir</string>
+    <string name="boton_guardar">Guardar</string>
+    <string name="boton_borrar">Borrar</string>
+    <string name="boton_aceptar">Aceptar</string>
+    <string name="boton_cancelar">Cancelar</string>
+    <string name="boton_si">Sí</string>
+    <string name="boton_no">No</string>
+    <string name="boton_desplazamiento">Desplazar pasada</string>
+    <string name="boton_reset_plantas">Reset plantas</string>
+    <string name="boton_coordenadas">Coordenadas</string>
+    <string name="boton_motor">Motor</string>
+    <string name="boton_cerrar_app">Cerrar aplicación</string>
+
+    <!-- Pestañas de configuración -->
+    <string name="tab_trabajo">Trabajo</string>
+    <string name="tab_plantadora">Plantadora</string>
+    <string name="tab_campo">Campo</string>
+    <string name="tab_puertos">Puertos</string>
+    <string name="tab_configuracion">Configuración</string>
+
+    <!-- Configuración de Plantadora -->
+    <string name="config_nombre_plantadora">Nombre de la plantadora</string>
+    <string name="config_distancia_antena">Distancia antena-caída (m)</string>
+    <string name="config_altura_antena">Altura de antena (m)</string>
+    <string name="config_modo_noria">Noria</string>
+    <string name="config_modo_tiempo">Tiempo</string>
+    <string name="config_modo_piston">Pistón</string>
+    <string name="config_pulso_sensor">Pulso sensor</string>
+    <string name="config_segundo_sensor">Segundo sensor</string>
+    <string name="config_pulso_tiempo">Pulso tiempo</string>
+    <string name="config_tiempo_apertura">Tiempo apertura</string>
+    <string name="config_pulso_piston">Pulso pistón</string>
+
+    <!-- Configuración de Campo -->
+    <string name="config_nombre_campo">Nombre del campo</string>
+    <string name="config_ancho_pasadas">Ancho de pasadas (m)</string>
+    <string name="config_distancia_plantas">Distancia entre plantas (m)</string>
+    <string name="config_histeresis">Histéresis (m)</string>
+    <string name="config_tresbolillo">Tresbolillo</string>
+
+    <!-- Configuración de Puertos -->
+    <string name="config_puerto_gps">Puerto GPS</string>
+    <string name="config_velocidad_gps">Velocidad GPS</string>
+    <string name="config_puerto_control">Puerto control</string>
+    <string name="config_puerto_desplazador">Puerto desplazador</string>
+    <string name="config_puerto_inclinometro">Puerto inclinómetro</string>
+    <string name="config_desplazador">Desplazador lateral</string>
+    <string name="config_inclinometro">Inclinómetro</string>
+    <string name="config_banda_muerta">Banda muerta (cm)</string>
+    <string name="config_escuchar_nmea">Escuchar NMEA</string>
+    <string name="config_retardo_gps">Retardo GPS (ms)</string>
+
+    <!-- Configuración avanzada -->
+    <string name="config_tiempo_maximo">Tiempo máximo válvula (ms)</string>
+    <string name="config_pulso_minimo">Pulso mínimo (ms)</string>
+    <string name="config_medias_sensor">Medias sensor</string>
+    <string name="config_medias_velocidad">Medias velocidad</string>
+    <string name="config_medias_inclinometro">Medias inclinómetro</string>
+    <string name="config_incremento_retardo">Incremento retardo (ms)</string>
+    <string name="config_extrapolacion_nmea">Extrapolación NMEA</string>
+    <string name="config_invertir_longitudinal">Invertir longitudinal</string>
+    <string name="config_invertir_transversal">Invertir transversal</string>
+    <string name="config_plantar_con_dgps">Plantar con DGPS</string>
+    <string name="config_sonido">Sonido habilitado</string>
+    <string name="config_idioma">Idioma</string>
+    <string name="config_clave">Clave de acceso</string>
+
+    <!-- Punto C / Coordenadas -->
+    <string name="coordenadas_punto_a">Punto A</string>
+    <string name="coordenadas_punto_b">Punto B</string>
+    <string name="coordenadas_angulo_c">Ángulo falsa escuadra (°)</string>
+    <string name="coordenadas_retrasar_a">Retrasar Punto A (m)</string>
+    <string name="coordenadas_crear_c">Crear punto C desde GPS</string>
+
+    <!-- Selector -->
+    <string name="selector_titulo_patrones">Seleccionar Patrón</string>
+    <string name="selector_titulo_plantadoras">Seleccionar Plantadora</string>
+    <string name="selector_titulo_campos">Seleccionar Campo</string>
+    <string name="selector_confirmar_borrar">¿Eliminar \"%1$s\"?</string>
+    <string name="selector_en_uso">El perfil \"%1$s\" está actualmente en uso y no se puede eliminar.</string>
+
+    <!-- Mensajes -->
+    <string name="msg_guardar_cambios">¿Guardar los cambios?</string>
+    <string name="msg_gps_mal_configurado">Puerto GPS mal configurado</string>
+    <string name="msg_gps_sin_conexion">Sin conexión GPS</string>
+    <string name="msg_error_sensor">Error en sensor</string>
+    <string name="msg_error_sensor_2">Error en sensor 2</string>
+    <string name="msg_ya_ejecutando">La aplicación ya se está ejecutando</string>
+    <string name="msg_angulo_invalido">Ángulo fuera del rango permitido (45°-135° ó 225°-315°)</string>
+    <string name="msg_confirmar_salir">¿Desea cerrar la aplicación?</string>
+    <string name="msg_sin_dgps">Sin corrección diferencial. No se puede plantar.</string>
+
+    <!-- Acerca de -->
+    <string name="acerca_de_titulo">PLANT V%1$s</string>
+    <string name="acerca_de_empresa">AGROCONTROL TECHNOLOGIES</string>
+
+    <!-- Calibración inclinómetro -->
+    <string name="calibracion_zero_transversal">Zero transversal</string>
+    <string name="calibracion_zero_longitudinal">Zero longitudinal</string>
+    <string name="calibracion_transversal">Transversal habilitado</string>
+    <string name="calibracion_longitudinal">Longitudinal habilitado</string>
+
+    <!-- Teclados -->
+    <string name="teclado_titulo_numerico">Teclado numérico</string>
+    <string name="teclado_titulo_alfanumerico">Teclado</string>
+</resources>

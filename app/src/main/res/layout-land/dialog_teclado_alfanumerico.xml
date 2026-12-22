@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dialogTecladoAlfaRoot"
+    android:layout_width="740dp"
+    android:layout_height="wrap_content"
+    android:background="#1E272C"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <!-- Pantalla del texto actual -->
+    <TextView
+        android:id="@+id/tvTecladoAlfaDisplay"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginBottom="8dp"
+        android:background="#102027"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:text=""
+        android:textColor="#FFD54F"
+        android:textSize="22sp"
+        android:textStyle="bold" />
+
+    <!-- Fila 1: Números (1 a 0) -->
+    <LinearLayout
+        android:id="@+id/rowAlfaNumeros"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="4dp"
+        android:orientation="horizontal">
+        <!-- 10 botones numéricos dinámicos o estáticos -->
+    </LinearLayout>
+
+    <!-- Fila 2: Q W E R T Y U I O P -->
+    <LinearLayout
+        android:id="@+id/rowAlfaLetras1"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="4dp"
+        android:orientation="horizontal">
+    </LinearLayout>
+
+    <!-- Fila 3: A S D F G H J K L Ñ -->
+    <LinearLayout
+        android:id="@+id/rowAlfaLetras2"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="4dp"
+        android:orientation="horizontal">
+    </LinearLayout>
+
+    <!-- Fila 4: Z X C V B N M - _ ⌫ -->
+    <LinearLayout
+        android:id="@+id/rowAlfaLetras3"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginBottom="6dp"
+        android:orientation="horizontal">
+    </LinearLayout>
+
+    <!-- Fila 5: CANCELAR, ESPACIO, ACEPTAR -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:orientation="horizontal">
+
+        <Button
+            android:id="@+id/btnAlfaCancelar"
+            android:layout_width="140dp"
+            android:layout_height="match_parent"
+            android:backgroundTint="#616161"
+            android:text="CANCELAR"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnAlfaEspacio"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="8dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:backgroundTint="#37474F"
+            android:text="ESPACIO"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnAlfaAceptar"
+            android:layout_width="140dp"
+            android:layout_height="match_parent"
+            android:backgroundTint="#1B5E20"
+            android:text="ACEPTAR"
+            android:textColor="#FFFFFF"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+</LinearLayout>

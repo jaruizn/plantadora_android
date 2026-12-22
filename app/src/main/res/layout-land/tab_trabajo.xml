@@ -1,0 +1,184 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/tabTrabajoLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <!-- 1. Barra de Luces LED (Superior, 36dp) -->
+    <com.agrocontrol.plantadora.ui.components.BarraLucesLedView
+        android:id="@+id/barraLucesLed"
+        android:layout_width="match_parent"
+        android:layout_height="36dp" />
+
+    <!-- 2. Barra Secundaria de Estado de Trabajo (28dp) -->
+    <include
+        android:id="@+id/layoutBarraEstadoTrabajo"
+        layout="@layout/barra_estado_trabajo" />
+
+    <!-- 3. Área Gráfica y Botonera de Trabajo -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- Botonera Izquierda (72dp) -->
+        <LinearLayout
+            android:layout_width="72dp"
+            android:layout_height="match_parent"
+            android:background="#1E272C"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="3dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnZoomMas"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="Z+"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_zoom_mas"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnZoomMenos"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="Z-"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_zoom_menos"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnDsp"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="DESPL"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_desplazamiento"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAB"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="PUNTO A"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_punto_a"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAbrir"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="ABRIR"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_abrir"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnAnadir"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="AÑADIR"
+                android:textColor="#FFFFFF"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_anadir"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+        </LinearLayout>
+
+        <!-- Paneles de Dibujo (Izquierdo / Derecho) y Panel Diagnóstico Superpuesto -->
+        <FrameLayout
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:orientation="horizontal">
+
+                <com.agrocontrol.plantadora.ui.components.PanelIzquierdoView
+                    android:id="@+id/panelIzquierdoView"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1" />
+
+                <View
+                    android:layout_width="2dp"
+                    android:layout_height="match_parent"
+                    android:background="#263238" />
+
+                <com.agrocontrol.plantadora.ui.components.PanelDerechoView
+                    android:id="@+id/panelDerechoView"
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1" />
+
+            </LinearLayout>
+
+            <!-- Panel de Diagnóstico flotante (panelDiag), oculto por defecto -->
+            <include
+                android:id="@+id/includePanelDiag"
+                layout="@layout/panel_diagnostico"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
+                android:layout_margin="6dp"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

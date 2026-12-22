@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutBarraEstadoTrabajo"
+    android:layout_width="match_parent"
+    android:layout_height="28dp"
+    android:background="#263238"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="12dp"
+    android:paddingEnd="12dp">
+
+    <!-- TRABAJO: [nombre] -->
+    <TextView
+        android:id="@+id/tvStatusTrabajo"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1.2"
+        android:text="TRABAJO: —"
+        android:textColor="#FFFFFF"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <!-- ANCHO: [x.xx] m -->
+    <TextView
+        android:id="@+id/tvStatusAncho"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="ANCHO: 1.00 m"
+        android:textColor="#81D4FA"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <!-- DISTANCIA: [x.xx] m -->
+    <TextView
+        android:id="@+id/tvStatusDistancia"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="DISTANCIA: 0.50 m"
+        android:textColor="#A5D6A7"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <!-- PLANTAS: [n] -->
+    <TextView
+        android:id="@+id/tvStatusPlantas"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="end"
+        android:text="PLANTAS: 0"
+        android:textColor="#FFEE58"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

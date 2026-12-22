@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/layoutBarraEstadoGps"
+    android:layout_width="match_parent"
+    android:layout_height="36dp"
+    android:background="#151D20"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingEnd="8dp">
+
+    <!-- Indicador de Calidad FIX GPS -->
+    <TextView
+        android:id="@+id/tvFixQuality"
+        android:layout_width="wrap_content"
+        android:layout_height="24dp"
+        android:background="#2E7D32"
+        android:gravity="center"
+        android:paddingStart="6dp"
+        android:paddingEnd="6dp"
+        android:text="RTK"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Velocidad km/h -->
+    <TextView
+        android:id="@+id/tvVelocidad"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="0.0 km/h"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Rumbo en grados -->
+    <TextView
+        android:id="@+id/tvRumbo"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="RU: 0°"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Inclinación en grados -->
+    <TextView
+        android:id="@+id/tvInclinacion"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="center"
+        android:text="INCL: 0.0°"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Sensores S1 y S2 -->
+    <TextView
+        android:id="@+id/tvSensor1"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:text="S1: OFF"
+        android:textColor="#90A4AE"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvSensor2"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:text="S2: OFF"
+        android:textColor="#90A4AE"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <!-- Válvula de plantado VAL -->
+    <TextView
+        android:id="@+id/tvValvula"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="8dp"
+        android:text="VAL: OFF"
+        android:textColor="#90A4AE"
+        android:textSize="11sp"
+        android:textStyle="bold" />
+
+    <!-- Desplazador lateral hidráulico (Flechas Izq / Dcha) -->
+    <TextView
+        android:id="@+id/tvDesplazadorIzq"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="◀"
+        android:textColor="#546E7A"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/tvDesplazadorDer"
+        android:layout_width="24dp"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:text="▶"
+        android:textColor="#546E7A"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+</LinearLayout>

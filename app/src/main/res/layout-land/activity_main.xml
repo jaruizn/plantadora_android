@@ -1,0 +1,237 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/mainRootLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#151D20"
+    android:orientation="vertical">
+
+    <!-- 1. Pestañas de Navegación Superior (PESTAÑAS - 38dp) -->
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabLayout"
+        android:layout_width="match_parent"
+        android:layout_height="38dp"
+        android:background="#1E272C"
+        app:tabGravity="fill"
+        app:tabIndicatorColor="#FFD54F"
+        app:tabIndicatorHeight="3dp"
+        app:tabMode="fixed"
+        app:tabSelectedTextColor="#FFD54F"
+        app:tabTextColor="#CFD8DC">
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="TRABAJO" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PLANTADORA" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CAMPO" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="PUERTOS" />
+
+        <com.google.android.material.tabs.TabItem
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="CONFIG" />
+
+    </com.google.android.material.tabs.TabLayout>
+
+    <!-- 2. Área Central (Contenedor de Pestañas + Botonera Derecha de Acciones) -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="horizontal">
+
+        <!-- Contenedor de Vistas de las 5 Pestañas -->
+        <FrameLayout
+            android:id="@+id/containerTabs"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1">
+
+            <!-- Pestaña 0: TRABAJO -->
+            <include
+                android:id="@+id/tabTrabajoView"
+                layout="@layout/tab_trabajo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="visible" />
+
+            <!-- Pestaña 1: PLANTADORA -->
+            <include
+                android:id="@+id/tabPlantadoraView"
+                layout="@layout/tab_plantadora"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <!-- Pestaña 2: CAMPO -->
+            <include
+                android:id="@+id/tabCampoView"
+                layout="@layout/tab_campo"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <!-- Pestaña 3: PUERTOS -->
+            <include
+                android:id="@+id/tabPuertosView"
+                layout="@layout/tab_puertos"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+            <!-- Pestaña 4: CONFIG -->
+            <include
+                android:id="@+id/tabConfigView"
+                layout="@layout/tab_config"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
+        </FrameLayout>
+
+        <!-- Botonera Derecha de Acciones Globales (82dp) -->
+        <LinearLayout
+            android:id="@+id/layoutBotoneraDerecha"
+            android:layout_width="82dp"
+            android:layout_height="350dp"
+            android:background="#1E272C"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="3dp">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnInfo"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="INFO"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:icon="@drawable/logo_blanco"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+
+            <!-- GOMA (Resetear plantas) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoma"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="BORRAR"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_goma"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <!-- COORD (Punto C / Falsa Escuadra) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnCoord"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="COORD."
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_coordenadas"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <!-- GO / STOP -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGoStop"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#00C853"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="INICIAR"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_play"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <!-- INFO (Acerca de / Topcon) -->
+
+            <!-- APAGAR (Cerrar app) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnApagar"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#C62828"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="APAGAR"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:icon="@drawable/ic_apagar"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <!-- SALIR a Windows (PIN) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnSalir"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#3E2723"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="SALIR"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                app:icon="@drawable/ic_windows"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <!-- 3. Barra de Estado GPS (Inferior, 36dp) -->
+    <include
+        android:id="@+id/includeBarraEstadoGps"
+        layout="@layout/barra_estado_gps" />
+
+</LinearLayout>

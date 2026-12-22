@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Planter</string>
+
+    <!-- Main screen - Status bar -->
+    <string name="status_diferencial">RTK</string>
+    <string name="status_dgps">DGPS</string>
+    <string name="status_sin_correccion">GPS</string>
+    <string name="status_sin_fix">NO FIX</string>
+    <string name="status_plantas">Plants: %1$d</string>
+    <string name="status_ancho">Width: %1$.2f m</string>
+    <string name="status_distancia">Dist: %1$.2f m</string>
+
+    <!-- Main buttons -->
+    <string name="boton_comenzar">Start</string>
+    <string name="boton_parar">Stop</string>
+    <string name="boton_zoom_mas">Zoom +</string>
+    <string name="boton_zoom_menos">Zoom -</string>
+    <string name="boton_punto_a">Point A</string>
+    <string name="boton_punto_b">Point B</string>
+    <string name="boton_abrir">Open</string>
+    <string name="boton_anadir">Add</string>
+    <string name="boton_guardar">Save</string>
+    <string name="boton_borrar">Delete</string>
+    <string name="boton_aceptar">Accept</string>
+    <string name="boton_cancelar">Cancel</string>
+    <string name="boton_si">Yes</string>
+    <string name="boton_no">No</string>
+    <string name="boton_desplazamiento">Shift pass</string>
+    <string name="boton_reset_plantas">Reset plants</string>
+    <string name="boton_coordenadas">Coordinates</string>
+    <string name="boton_motor">Motor</string>
+    <string name="boton_cerrar_app">Close application</string>
+
+    <!-- Config tabs -->
+    <string name="tab_trabajo">Work</string>
+    <string name="tab_plantadora">Planter</string>
+    <string name="tab_campo">Field</string>
+    <string name="tab_puertos">Ports</string>
+    <string name="tab_configuracion">Settings</string>
+
+    <!-- Planter config -->
+    <string name="config_nombre_plantadora">Planter name</string>
+    <string name="config_distancia_antena">Antenna-drop distance (m)</string>
+    <string name="config_altura_antena">Antenna height (m)</string>
+    <string name="config_modo_noria">Wheel</string>
+    <string name="config_modo_tiempo">Timed</string>
+    <string name="config_modo_piston">Piston</string>
+    <string name="config_pulso_sensor">Sensor pulse</string>
+    <string name="config_segundo_sensor">Second sensor</string>
+    <string name="config_pulso_tiempo">Time pulse</string>
+    <string name="config_tiempo_apertura">Opening time</string>
+    <string name="config_pulso_piston">Piston pulse</string>
+
+    <!-- Field config -->
+    <string name="config_nombre_campo">Field name</string>
+    <string name="config_ancho_pasadas">Pass width (m)</string>
+    <string name="config_distancia_plantas">Plant spacing (m)</string>
+    <string name="config_histeresis">Hysteresis (m)</string>
+    <string name="config_tresbolillo">Staggered pattern</string>
+
+    <!-- Port config -->
+    <string name="config_puerto_gps">GPS port</string>
+    <string name="config_velocidad_gps">GPS speed</string>
+    <string name="config_puerto_control">Control port</string>
+    <string name="config_puerto_desplazador">Displacer port</string>
+    <string name="config_puerto_inclinometro">Inclinometer port</string>
+    <string name="config_desplazador">Lateral displacer</string>
+    <string name="config_inclinometro">Inclinometer</string>
+    <string name="config_banda_muerta">Dead band (cm)</string>
+    <string name="config_escuchar_nmea">Listen NMEA</string>
+    <string name="config_retardo_gps">GPS delay (ms)</string>
+
+    <!-- Advanced config -->
+    <string name="config_tiempo_maximo">Max valve time (ms)</string>
+    <string name="config_pulso_minimo">Min pulse (ms)</string>
+    <string name="config_medias_sensor">Sensor averages</string>
+    <string name="config_medias_velocidad">Speed averages</string>
+    <string name="config_medias_inclinometro">Inclinometer averages</string>
+    <string name="config_incremento_retardo">Delay increment (ms)</string>
+    <string name="config_extrapolacion_nmea">NMEA extrapolation</string>
+    <string name="config_invertir_longitudinal">Invert longitudinal</string>
+    <string name="config_invertir_transversal">Invert transversal</string>
+    <string name="config_plantar_con_dgps">Plant with DGPS</string>
+    <string name="config_sonido">Sound enabled</string>
+    <string name="config_idioma">Language</string>
+    <string name="config_clave">Access PIN</string>
+
+    <!-- Point C / Coordinates -->
+    <string name="coordenadas_punto_a">Point A</string>
+    <string name="coordenadas_punto_b">Point B</string>
+    <string name="coordenadas_angulo_c">False square angle (°)</string>
+    <string name="coordenadas_retrasar_a">Offset Point A (m)</string>
+    <string name="coordenadas_crear_c">Create point C from GPS</string>
+
+    <!-- Selector -->
+    <string name="selector_titulo_patrones">Select Pattern</string>
+    <string name="selector_titulo_plantadoras">Select Planter</string>
+    <string name="selector_titulo_campos">Select Field</string>
+    <string name="selector_confirmar_borrar">Delete \"%1$s\"?</string>
+    <string name="selector_en_uso">Profile \"%1$s\" is currently in use and cannot be deleted.</string>
+
+    <!-- Messages -->
+    <string name="msg_guardar_cambios">Save changes?</string>
+    <string name="msg_gps_mal_configurado">Incorrectly configured GPS port</string>
+    <string name="msg_gps_sin_conexion">No GPS connection</string>
+    <string name="msg_error_sensor">Sensor error</string>
+    <string name="msg_error_sensor_2">Sensor 2 error</string>
+    <string name="msg_ya_ejecutando">Application is already running</string>
+    <string name="msg_angulo_invalido">Angle out of valid range (45°-135° or 225°-315°)</string>
+    <string name="msg_confirmar_salir">Close the application?</string>
+    <string name="msg_sin_dgps">No differential correction. Cannot plant.</string>
+
+    <!-- About -->
+    <string name="acerca_de_empresa">AGROCONTROL TECHNOLOGIES</string>
+
+    <!-- Inclinometer calibration -->
+    <string name="calibracion_zero_transversal">Zero transversal</string>
+    <string name="calibracion_zero_longitudinal">Zero longitudinal</string>
+    <string name="calibracion_transversal">Transversal enabled</string>
+    <string name="calibracion_longitudinal">Longitudinal enabled</string>
+
+    <!-- Keyboards -->
+    <string name="teclado_titulo_numerico">Numeric keypad</string>
+    <string name="teclado_titulo_alfanumerico">Keyboard</string>
+</resources>
