@@ -19,14 +19,28 @@ android {
     namespace = "com.agrocontrol.plantadora"
     compileSdk = 34
 
-    defaultConfig {
-        applicationId = "com.agrocontrol.plantadora"
-        minSdk = 26
-        targetSdk = 26
-        versionCode = 1
-        versionName = "1.0"
+    val versionPropsFile = file("version.properties")
+    if (versionPropsFile.canRead()) {
+        val versionProps = Properties().apply {
+            versionPropsFile.inputStream().use { load(it) }
+        }
+        val code = versionProps.getProperty("VERSION_CODE").toInt() + 1
+        versionProps["VERSION_CODE"] = code.toString()
+        versionPropsFile.writer().use { versionProps.store(it, null) }
 
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        defaultConfig {
+            applicationId = "com.agrocontrol.plantadora"
+            minSdk = 26
+            targetSdk = 26
+            versionCode = code
+            versionName = "1.0"
+
+            testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        }
+
+        base.archivesName.set("AGC-Plantadora-${defaultConfig.versionName}.$code")
+    } else {
+        throw GradleException("Could not read version.properties!")
     }
 
     buildFeatures {
