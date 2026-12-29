@@ -18,6 +18,8 @@ import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -86,7 +88,7 @@ class MainActivity : AppCompatActivity() {
                 val ok = viewModel.configurarCarpetaExterna(uri)
                 if (!ok) {
                     mostrarDialogoSeleccionCarpeta(
-                        mensaje = "No se pudo crear la carpeta \"Plantadora\" en la ubicación elegida. Por favor, seleccione otra carpeta con permisos de escritura."
+                        mensaje = getString(R.string.storage_carpeta_error)
                     )
                 }
             }
@@ -115,6 +117,8 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        avisoResponsabilidadAceptado = savedInstanceState?.getBoolean(KEY_AVISO_ACEPTADO) ?: false
+
         // Mantener la pantalla encendida permanentemente en cabina
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
@@ -132,7 +136,18 @@ class MainActivity : AppCompatActivity() {
         setupTabConfigControls()
 
         observeViewModel()
-        mostrarAvisoResponsabilidadAlInicio()
+        if (!avisoResponsabilidadAceptado) {
+            mostrarAvisoResponsabilidadAlInicio()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(KEY_AVISO_ACEPTADO, avisoResponsabilidadAceptado)
+        super.onSaveInstanceState(outState)
+    }
+
+    companion object {
+        private const val KEY_AVISO_ACEPTADO = "aviso_responsabilidad_aceptado"
     }
 
     private fun mostrarAvisoResponsabilidadAlInicio() {
@@ -207,12 +222,10 @@ class MainActivity : AppCompatActivity() {
     private fun mostrarDialogoPermisosAlmacenamiento() {
         storageDialog?.dismiss()
         storageDialog = AlertDialog.Builder(this)
-            .setTitle("Permisos de almacenamiento")
-            .setMessage(
-                "La aplicación necesita permiso de almacenamiento externo para guardar los perfiles, campos y configuración en la carpeta \"Plantadora\"."
-            )
+            .setTitle(R.string.storage_permiso_titulo)
+            .setMessage(R.string.storage_permiso_msg)
             .setCancelable(false)
-            .setPositiveButton("Conceder permiso") { _, _ ->
+            .setPositiveButton(R.string.storage_conceder) { _, _ ->
                 if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S_V2) {
                     storagePermissionLauncher.launch(
                         arrayOf(
@@ -233,14 +246,12 @@ class MainActivity : AppCompatActivity() {
             shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE)
 
         val builder = AlertDialog.Builder(this)
-            .setTitle("Permiso necesario")
-            .setMessage(
-                "Sin permiso de almacenamiento externo no es posible acceder ni guardar los datos de la plantadora."
-            )
+            .setTitle(R.string.storage_denegado_titulo)
+            .setMessage(R.string.storage_denegado_msg)
             .setCancelable(false)
 
         if (puedeVolverAPedir) {
-            builder.setPositiveButton("Reintentar") { _, _ ->
+            builder.setPositiveButton(R.string.storage_reintentar) { _, _ ->
                 storagePermissionLauncher.launch(
                     arrayOf(
                         Manifest.permission.READ_EXTERNAL_STORAGE,
@@ -249,7 +260,7 @@ class MainActivity : AppCompatActivity() {
                 )
             }
         } else {
-            builder.setPositiveButton("Abrir Ajustes") { _, _ ->
+            builder.setPositiveButton(R.string.storage_abrir_ajustes) { _, _ ->
                 esperandoVolverDeAjustes = true
                 val intent = Intent(
                     Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
@@ -257,7 +268,7 @@ class MainActivity : AppCompatActivity() {
                 )
                 startActivity(intent)
             }
-            builder.setNeutralButton("Reintentar") { _, _ ->
+            builder.setNeutralButton(R.string.storage_reintentar) { _, _ ->
                 verificarYConfigurarAlmacenamiento()
             }
         }
@@ -266,14 +277,14 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun mostrarDialogoSeleccionCarpeta(
-        mensaje: String = "Seleccione la carpeta del almacenamiento externo donde se guardarán los datos. Se creará un directorio \"Plantadora\" dentro de la carpeta elegida."
+        mensaje: String = getString(R.string.storage_carpeta_msg)
     ) {
         storageDialog?.dismiss()
         storageDialog = AlertDialog.Builder(this)
-            .setTitle("Carpeta de almacenamiento")
+            .setTitle(R.string.storage_carpeta_titulo)
             .setMessage(mensaje)
             .setCancelable(false)
-            .setPositiveButton("Seleccionar carpeta") { _, _ ->
+            .setPositiveButton(R.string.storage_seleccionar_carpeta) { _, _ ->
                 selectFolderLauncher.launch(null)
             }
             .show()
@@ -349,10 +360,10 @@ class MainActivity : AppCompatActivity() {
         // APAGAR (Cerrar aplicación)
         binding.btnApagar.setOnClickListener {
             AlertDialog.Builder(this)
-                .setTitle("Apagar Plantadora")
-                .setMessage("¿Desea cerrar la aplicación de la plantadora?")
-                .setPositiveButton("Sí, salir") { _, _ -> finishAffinity() }
-                .setNegativeButton("Cancelar", null)
+                .setTitle(R.string.apagar_titulo)
+                .setMessage(R.string.apagar_msg)
+                .setPositiveButton(R.string.apagar_confirmar) { _, _ -> finishAffinity() }
+                .setNegativeButton(R.string.boton_cancelar, null)
                 .show()
         }
 
@@ -363,9 +374,9 @@ class MainActivity : AppCompatActivity() {
                     finishAffinity()
                 } else {
                     AlertDialog.Builder(this)
-                        .setTitle("PIN Incorrecto")
-                        .setMessage("La clave ingresada no es válida.")
-                        .setPositiveButton("Aceptar", null)
+                        .setTitle(R.string.pin_incorrecto_titulo)
+                        .setMessage(R.string.pin_incorrecto_msg)
+                        .setPositiveButton(R.string.boton_aceptar, null)
                         .show()
                 }
             }
@@ -392,7 +403,7 @@ class MainActivity : AppCompatActivity() {
         t.btnAbrir.setOnClickListener {
             DialogsManager.mostrarSelectorPerfiles(
                 context = this,
-                titulo = "Seleccionar Patrón",
+                titulo = getString(R.string.selector_titulo_patrones),
                 perfiles = viewModel.listaPatrones.value,
                 seleccionado = viewModel.patron.value?.nombre,
                 onSeleccionar = { viewModel.seleccionarPatron(it) },
@@ -426,7 +437,7 @@ class MainActivity : AppCompatActivity() {
         p.btnSelectorPlantadora.setOnClickListener {
             DialogsManager.mostrarSelectorPerfiles(
                 context = this,
-                titulo = "Seleccionar Plantadora",
+                titulo = getString(R.string.selector_titulo_plantadoras),
                 perfiles = viewModel.listaPlantadoras.value,
                 seleccionado = viewModel.plantadora.value?.nombre,
                 onSeleccionar = { viewModel.seleccionarPlantadora(it) },
@@ -523,7 +534,7 @@ class MainActivity : AppCompatActivity() {
         c.btnSelectorCampo.setOnClickListener {
             DialogsManager.mostrarSelectorPerfiles(
                 context = this,
-                titulo = "Seleccionar Campo",
+                titulo = getString(R.string.selector_titulo_campos),
                 perfiles = viewModel.listaCampos.value,
                 seleccionado = viewModel.campo.value?.nombre,
                 onSeleccionar = { viewModel.seleccionarCampo(it) },
@@ -673,8 +684,12 @@ class MainActivity : AppCompatActivity() {
         val cfg = binding.tabConfigView
 
         cfg.btnIdioma.setOnClickListener {
-            val actual = cfg.btnIdioma.text.toString()
-            cfg.btnIdioma.text = if (actual.equals("ESPAÑOL", ignoreCase = true)) "ENGLISH" else "ESPAÑOL"
+            val actualCodigo = normalizarCodigoIdioma(cfg.btnIdioma.text.toString())
+            val nuevoCodigo = if (actualCodigo == "es") "en" else "es"
+            cfg.btnIdioma.text = if (nuevoCodigo == "en") "ENGLISH" else "ESPAÑOL"
+            val mod = viewModel.configuracion.value.copy(idioma = nuevoCodigo)
+            viewModel.guardarConfiguracion(mod)
+            aplicarIdioma(nuevoCodigo)
         }
 
         cfg.etValvulaMaximo.setOnClickListener {
@@ -731,10 +746,27 @@ class MainActivity : AppCompatActivity() {
                 extrapolacionPuntos = cfg.etExtrapolacionPuntos.text.toString().toIntOrNull() ?: 20,
                 plantarConDgps = cfg.chkPlantarConDgps.isChecked,
                 sonidoHabilitado = cfg.chkSonidoHabilitado.isChecked,
-                idioma = cfg.btnIdioma.text.toString(),
+                idioma = normalizarCodigoIdioma(cfg.btnIdioma.text.toString()),
                 canBaudRate = canBaudRate,
             )
             viewModel.guardarConfiguracion(mod)
+            aplicarIdioma(mod.idioma)
+        }
+    }
+
+    private fun normalizarCodigoIdioma(valor: String): String {
+        return if (valor.equals("en", ignoreCase = true) || valor.equals("ENGLISH", ignoreCase = true)) {
+            "en"
+        } else {
+            "es"
+        }
+    }
+
+    private fun aplicarIdioma(codigo: String) {
+        val normalizado = normalizarCodigoIdioma(codigo)
+        val actual = AppCompatDelegate.getApplicationLocales()[0]?.language
+        if (!actual.equals(normalizado, ignoreCase = true)) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(normalizado))
         }
     }
 
@@ -783,9 +815,9 @@ class MainActivity : AppCompatActivity() {
 
                     viewModel.estadoHardware.collect { hw ->
                         val b = binding.includeBarraEstadoGps
-                        b.tvSensor1.text = formatIndicador("Sensor 1", hw.sensor1)
-                        b.tvSensor2.text = formatIndicador("Sensor 2", hw.sensor2)
-                        b.tvValvula.text = formatIndicador("Valvula 1", hw.valvulaActiva)
+                        b.tvSensor1.text = formatIndicador(getString(R.string.status_sensor_1), hw.sensor1)
+                        b.tvSensor2.text = formatIndicador(getString(R.string.status_sensor_2), hw.sensor2)
+                        b.tvValvula.text = formatIndicador(getString(R.string.status_valvula_1), hw.valvulaActiva)
 
                         b.tvDesplazadorIzq.setTextColor(if (hw.desplazadorIzq) colorOn else colorFlechaOff)
                         b.tvDesplazadorDer.setTextColor(if (hw.desplazadorDer) colorOn else colorFlechaOff)
@@ -815,11 +847,11 @@ class MainActivity : AppCompatActivity() {
 
                         if (viewModel.panelDebugVisible.value) {
                             val d = binding.tabTrabajoView.includePanelDiag
-                            d.tvDiagXPatron.text = "X Pat: %.2f".format(pl.xLocal)
-                            d.tvDiagYPatron.text = "Y Pat: %.2f".format(pl.yLocal)
-                            d.tvDiagRetardo.text = "Ret: %.3f s".format(pl.retardoAplicado)
-                            d.tvDiagDistancia.text = "Dist: %.3f m".format(pl.distanciaAlObjetivo)
-                            d.tvDiagDesvioLat.text = "Desv: %.1f cm".format(pl.desviacionLateral * 100.0)
+                            d.tvDiagXPatron.text = getString(R.string.diag_x_pat_fmt, pl.xLocal)
+                            d.tvDiagYPatron.text = getString(R.string.diag_y_pat_fmt, pl.yLocal)
+                            d.tvDiagRetardo.text = getString(R.string.diag_ret_fmt, pl.retardoAplicado)
+                            d.tvDiagDistancia.text = getString(R.string.diag_dist_fmt, pl.distanciaAlObjetivo)
+                            d.tvDiagDesvioLat.text = getString(R.string.diag_desv_fmt, pl.desviacionLateral * 100.0)
                         }
                     }
                 }
@@ -848,7 +880,8 @@ class MainActivity : AppCompatActivity() {
                 // Contador de plantas
                 launch {
                     viewModel.contadorPlantas.collect { count ->
-                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusPlantas.text = "PLANTAS: $count"
+                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusPlantas.text =
+                            getString(R.string.status_plantas_fmt, count)
                     }
                 }
 
@@ -856,25 +889,28 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     viewModel.patron.collect { p ->
                         val nombre = p?.nombre ?: "—"
-                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusTrabajo.text = "TRABAJO: $nombre"
+                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusTrabajo.text =
+                            getString(R.string.status_trabajo_fmt, nombre)
 
                         val d = binding.tabTrabajoView.includePanelDiag
-                        d.tvDiagXA.text = "X A: %.2f".format(p?.puntoA?.x ?: 0.0)
-                        d.tvDiagYA.text = "Y A: %.2f".format(p?.puntoA?.y ?: 0.0)
-                        d.tvDiagXB.text = "X B: %.2f".format(p?.puntoB?.x ?: 0.0)
-                        d.tvDiagYB.text = "Y B: %.2f".format(p?.puntoB?.y ?: 0.0)
+                        d.tvDiagXA.text = getString(R.string.diag_x_a_fmt, p?.puntoA?.x ?: 0.0)
+                        d.tvDiagYA.text = getString(R.string.diag_y_a_fmt, p?.puntoA?.y ?: 0.0)
+                        d.tvDiagXB.text = getString(R.string.diag_x_b_fmt, p?.puntoB?.x ?: 0.0)
+                        d.tvDiagYB.text = getString(R.string.diag_y_b_fmt, p?.puntoB?.y ?: 0.0)
                     }
                 }
 
                 // Campo activo
                 launch {
                     viewModel.campo.collect { c ->
-                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusAncho.text = "ANCHO: %.2f m".format(c?.anchoPasadas ?: 1.0)
-                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusDistancia.text = "DISTANCIA: %.2f m".format(c?.distanciaPlantas ?: 0.5)
+                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusAncho.text =
+                            getString(R.string.status_ancho_fmt, c?.anchoPasadas ?: 1.0)
+                        binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusDistancia.text =
+                            getString(R.string.status_distancia_fmt, c?.distanciaPlantas ?: 0.5)
 
                         c?.let {
                             val f = binding.tabCampoView
-                            f.btnSelectorCampo.text = "${it.nombre} ▼"
+                            f.btnSelectorCampo.text = getString(R.string.btn_selector_nombre, it.nombre)
                             f.etAnchoPasadas.setText(it.anchoPasadas.toString())
                             f.etDistanciaPlantas.setText(it.distanciaPlantas.toString())
                             f.etHisteresis.setText(it.histeresis.toString())
@@ -888,7 +924,7 @@ class MainActivity : AppCompatActivity() {
                     viewModel.plantadora.collect { pl ->
                         pl?.let {
                             val f = binding.tabPlantadoraView
-                            f.btnSelectorPlantadora.text = "${it.nombre} ▼"
+                            f.btnSelectorPlantadora.text = getString(R.string.btn_selector_nombre, it.nombre)
                             f.etDesplazamientoX.setText(it.desplazamientoX.toString())
                             f.etDesplazamientoY.setText(it.desplazamientoY.toString())
                             f.etDesplazamientoZ.setText(it.desplazamientoZ.toString())
@@ -929,7 +965,9 @@ class MainActivity : AppCompatActivity() {
                         pt.chkWitHorizontal.isChecked = cfg.witPositionHorizontal
                         pt.etImuResponsiveness.setText(cfg.imuResponsiveness.toString())
                         val calibrado = cfg.imuCalibStatus == com.agrocontrol.plantadora.domain.model.IMUCalibStatus.CALIBRATED
-                        pt.tvImuCalibStatus.text = if (calibrado) "Estado: CALIBRADO" else "Estado: SIN CALIBRAR"
+                        pt.tvImuCalibStatus.text = getString(
+                            if (calibrado) R.string.puertos_imu_calibrado else R.string.puertos_imu_sin_calibrar
+                        )
                         pt.tvImuCalibStatus.setTextColor(
                             if (calibrado) Color.parseColor("#1B5E20") else Color.parseColor("#E65100")
                         )
@@ -945,7 +983,7 @@ class MainActivity : AppCompatActivity() {
                         xml.etExtrapolacionPuntos.setText(cfg.extrapolacionPuntos.toString())
                         xml.chkPlantarConDgps.isChecked = cfg.plantarConDgps
                         xml.chkSonidoHabilitado.isChecked = cfg.sonidoHabilitado
-                        xml.btnIdioma.text = if (cfg.idioma.equals("en", ignoreCase = true)) "ENGLISH" else "ESPAÑOL"
+                        xml.btnIdioma.text = if (normalizarCodigoIdioma(cfg.idioma) == "en") "ENGLISH" else "ESPAÑOL"
                         when (cfg.canBaudRate) {
                             125_000 -> xml.rbCan125k.isChecked = true
                             250_000 -> xml.rbCan250k.isChecked = true
@@ -960,7 +998,9 @@ class MainActivity : AppCompatActivity() {
                     viewModel.calibrandoImu.collect { calibrando ->
                         val pt = binding.tabPuertosView
                         pt.btnCalibrarImu.isEnabled = !calibrando
-                        pt.btnCalibrarImu.text = if (calibrando) "CALIBRANDO..." else "CALIBRAR IMU"
+                        pt.btnCalibrarImu.text = getString(
+                            if (calibrando) R.string.btn_calibrando_imu else R.string.btn_calibrar_imu
+                        )
                     }
                 }
 
@@ -976,7 +1016,8 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     viewModel.trazasNmea.collect { trazas ->
                         val texto = trazas.takeLast(20).joinToString("\n")
-                        binding.tabPuertosView.tvNmeaStream.text = if (texto.isBlank()) "[Sin datos NMEA]" else texto
+                        binding.tabPuertosView.tvNmeaStream.text =
+                            if (texto.isBlank()) getString(R.string.puertos_sin_datos_nmea) else texto
                         binding.tabPuertosView.svNmeaContainer.post {
                             binding.tabPuertosView.svNmeaContainer.fullScroll(View.FOCUS_DOWN)
                         }
@@ -987,7 +1028,9 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     viewModel.escuchandoNmea.collect { escuchando ->
                         val btnNmea = binding.tabPuertosView.btnEscucharNmea
-                        btnNmea.text = if (escuchando) "PARAR NMEA" else "ESCUCHAR NMEA"
+                        btnNmea.text = getString(
+                            if (escuchando) R.string.btn_parar_nmea else R.string.btn_escuchar_nmea
+                        )
                         btnNmea.setIconResource(if (escuchando) R.drawable.ic_pausa else R.drawable.ic_escuchar)
                         btnNmea.setBackgroundColor(
                             if (escuchando) Color.parseColor("#C62828") else Color.parseColor("#0277BD")
@@ -999,7 +1042,9 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     viewModel.simulandoGps.collect { simulando ->
                         val btnSim = binding.tabPuertosView.btnSimularFicheroGps
-                        btnSim.text = if (simulando) "PARAR SIMULACIÓN" else "SIMULAR FICHERO"
+                        btnSim.text = getString(
+                            if (simulando) R.string.btn_parar_simulacion else R.string.btn_simular_fichero
+                        )
                         btnSim.setIconResource(if (simulando) R.drawable.ic_pausa else R.drawable.ic_abrir)
                         btnSim.setBackgroundColor(
                             if (simulando) Color.parseColor("#C62828") else Color.parseColor("#E65100")
@@ -1012,22 +1057,22 @@ class MainActivity : AppCompatActivity() {
                     viewModel.estado.collect { estado ->
                         val btnGo = binding.btnGoStop
                         if (estado == EstadoApp.MARCHA) {
-                            btnGo.text = "PARAR"
+                            btnGo.text = getString(R.string.btn_parar_upper)
                             btnGo.setIconResource(R.drawable.ic_pausa)
                             btnGo.setBackgroundColor(Color.parseColor("#D50000"))
                         } else {
-                            btnGo.text = "INICIAR"
+                            btnGo.text = getString(R.string.btn_iniciar)
                             btnGo.setIconResource(R.drawable.ic_play)
                             btnGo.setBackgroundColor(Color.parseColor("#00C853"))
                         }
 
                         val btnAB = binding.tabTrabajoView.btnAB
                         if (estado == EstadoApp.PUNTO_A) {
-                            btnAB.text = "B"
+                            btnAB.text = getString(R.string.btn_punto_b_short)
                             btnAB.setIconResource(R.drawable.ic_punto_b)
                             btnAB.setBackgroundColor(Color.parseColor("#E65100"))
                         } else {
-                            btnAB.text = "A"
+                            btnAB.text = getString(R.string.btn_punto_a_short)
                             btnAB.setIconResource(R.drawable.ic_punto_a)
                             btnAB.setBackgroundColor(Color.parseColor("#37474F"))
                         }
@@ -1050,9 +1095,9 @@ class MainActivity : AppCompatActivity() {
                     viewModel.mensajeError.collect { error ->
                         error?.let {
                             AlertDialog.Builder(this@MainActivity)
-                                .setTitle("Aviso")
+                                .setTitle(R.string.aviso_dialog_titulo)
                                 .setMessage(it)
-                                .setPositiveButton("Aceptar") { _, _ -> viewModel.limpiarError() }
+                                .setPositiveButton(R.string.boton_aceptar) { _, _ -> viewModel.limpiarError() }
                                 .show()
                         }
                     }
@@ -1073,50 +1118,46 @@ class MainActivity : AppCompatActivity() {
 
     private fun actualizarBarraGps(cinema: EstadoCinematico) {
         val b = binding.includeBarraEstadoGps
-        val (textoFix, colorFix) = when (cinema.fixQuality) {
-            FixQuality.RTK -> Pair("RTK", Color.parseColor("#00E676"))
-            FixQuality.DGPS, FixQuality.OMNI -> Pair("DGPS", Color.parseColor("#29B6F6"))
-            FixQuality.GPS, FixQuality.FLOTANTE -> Pair("GPS", Color.parseColor("#FFD600"))
-            else -> Pair("SIN FIX", Color.parseColor("#D50000"))
+        val (textoFixRes, colorFix) = when (cinema.fixQuality) {
+            FixQuality.RTK -> Pair(R.string.status_diferencial, Color.parseColor("#00E676"))
+            FixQuality.DGPS, FixQuality.OMNI -> Pair(R.string.status_dgps, Color.parseColor("#29B6F6"))
+            FixQuality.GPS, FixQuality.FLOTANTE -> Pair(R.string.status_sin_correccion, Color.parseColor("#FFD600"))
+            else -> Pair(R.string.status_sin_fix, Color.parseColor("#D50000"))
         }
-        b.tvFixQuality.text = textoFix
+        b.tvFixQuality.text = getString(textoFixRes)
         b.tvFixQuality.setBackgroundColor(colorFix)
 
-        b.tvVelocidad.text = "VELOCIDAD: %.1f km/h".format(cinema.velocidad)
-        b.tvRumbo.text = "RUMBO: %.0f°".format(cinema.rumbo)
-        b.tvInclinacion.text = "INCLINACIÓN: %.1f°".format(cinema.inclGrados)
+        b.tvVelocidad.text = getString(R.string.status_velocidad_fmt, cinema.velocidad)
+        b.tvRumbo.text = getString(R.string.status_rumbo_fmt, cinema.rumbo)
+        b.tvInclinacion.text = getString(R.string.status_inclinacion_fmt, cinema.inclGrados)
     }
 
     private fun actualizarPanelDiagnostico(cinema: EstadoCinematico) {
         val d = binding.tabTrabajoView.includePanelDiag
-        d.tvDiagLatitud.text = "Lat: %.6f".format(cinema.latitud)
-        d.tvDiagLongitud.text = "Lon: %.6f".format(cinema.longitud)
-        d.tvDiagHuso.text = "Huso: ${cinema.huso}"
-        d.tvDiagAltitud.text = "Alt: %.2f m".format(cinema.altitud)
-        d.tvDiagUtmX.text = "X UTM: %.2f".format(cinema.utmX)
-        d.tvDiagUtmY.text = "Y UTM: %.2f".format(cinema.utmY)
-        d.tvDiagInclinacion.text = "Incl: %.2f°".format(cinema.inclinacion)
-        d.tvDiagVelCalc.text = "Vel: %.2f km/h".format(cinema.velocidad)
-        d.tvDiagRotacion.text = "Rot: %.2f°".format(cinema.rumbo)
-        d.tvDiagGrLong.text = "Long: %.2f°".format(cinema.inclinacionLongitudinal)
-        d.tvDiagGrTrans.text = "Trans: %.2f°".format(cinema.inclinacionTransversal)
+        d.tvDiagLatitud.text = getString(R.string.diag_lat_fmt, cinema.latitud)
+        d.tvDiagLongitud.text = getString(R.string.diag_lon_fmt, cinema.longitud)
+        d.tvDiagHuso.text = getString(R.string.diag_huso_fmt, cinema.huso)
+        d.tvDiagAltitud.text = getString(R.string.diag_alt_fmt, cinema.altitud)
+        d.tvDiagUtmX.text = getString(R.string.diag_utm_x_fmt, cinema.utmX)
+        d.tvDiagUtmY.text = getString(R.string.diag_utm_y_fmt, cinema.utmY)
+        d.tvDiagInclinacion.text = getString(R.string.diag_incl_fmt, cinema.inclinacion)
+        d.tvDiagVelCalc.text = getString(R.string.diag_vel_fmt, cinema.velocidad)
+        d.tvDiagRotacion.text = getString(R.string.diag_rot_fmt, cinema.rumbo)
+        d.tvDiagGrLong.text = getString(R.string.diag_long_fmt, cinema.inclinacionLongitudinal)
+        d.tvDiagGrTrans.text = getString(R.string.diag_trans_fmt, cinema.inclinacionTransversal)
 
         // En pestaña puertos:
-        binding.tabPuertosView.tvLongitudinalActual.text = "Pitch (Long): %.2f°".format(cinema.pitch)
-        binding.tabPuertosView.tvTransversalActual.text = "Roll (Trans): %.2f°".format(cinema.roll)
+        binding.tabPuertosView.tvLongitudinalActual.text = getString(R.string.puertos_pitch_fmt, cinema.pitch)
+        binding.tabPuertosView.tvTransversalActual.text = getString(R.string.puertos_roll_fmt, cinema.roll)
     }
 
     private fun mostrarDialogoAcercaDe() {
         val resumenLicencia = DialogsManager.obtenerResumenLicencia(this)
         AlertDialog.Builder(this)
-            .setTitle("PLANT V2.0 AGROCONTROL")
-            .setMessage(
-                "Sistema de Guiado y Control de Plantadora de Precisión\n\n" +
-                    "── INFORMACIÓN DE LICENCIA ──\n" +
-                    resumenLicencia
-            )
-            .setPositiveButton("Cerrar", null)
-            .setNegativeButton("Gestionar Licencia") { _, _ ->
+            .setTitle(R.string.acerca_de_full_titulo)
+            .setMessage(getString(R.string.acerca_de_msg_fmt, resumenLicencia))
+            .setPositiveButton(R.string.btn_cerrar, null)
+            .setNegativeButton(R.string.btn_gestionar_licencia) { _, _ ->
                 DialogsManager.mostrarDialogoLicencia(
                     context = this,
                     scope = lifecycleScope,

@@ -12,7 +12,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:text="Editor de Coordenadas / Falsa Escuadra"
+        android:text="@string/punto_c_titulo"
         android:textColor="#1A237E"
         android:textSize="18sp"
         android:textStyle="bold" />
@@ -77,7 +77,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Punto A: (0.00, 0.00)"
+            android:text="@string/punto_c_punto_a_default"
             android:textColor="#37474F"
             android:textSize="12sp" />
 
@@ -86,7 +86,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Punto B: (0.00, 0.00)"
+            android:text="@string/punto_c_punto_b_default"
             android:textColor="#37474F"
             android:textSize="12sp" />
     </LinearLayout>
@@ -110,7 +110,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Ángulo A-B-C (°)"
+                android:text="@string/punto_c_angulo_label"
                 android:textColor="#546E7A"
                 android:textSize="11sp" />
 
@@ -131,7 +131,7 @@
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:backgroundTint="#1565C0"
-            android:text="Crear C desde GPS"
+            android:text="@string/punto_c_crear_gps"
             android:textColor="#FFFFFF"
             android:textSize="13sp"
             app:icon="@drawable/ic_coordenadas"
@@ -148,7 +148,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Retrasar Punto A (m)"
+                android:text="@string/punto_c_retrasar_a"
                 android:textColor="#546E7A"
                 android:textSize="11sp" />
 
@@ -171,7 +171,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginBottom="12dp"
-        android:text="⚠ Ángulo fuera del rango válido (45°-135° ó 225°-315°)"
+        android:text="@string/punto_c_error_angulo"
         android:textColor="#D32F2F"
         android:textSize="12sp"
         android:visibility="gone" />
@@ -191,7 +191,7 @@
             android:backgroundTint="#455A64"
             android:paddingLeft="4dp"
             android:paddingRight="4dp"
-            android:text="Cancelar"
+            android:text="@string/boton_cancelar"
             android:textColor="#FFFFFF"
             android:textSize="14dp"
             app:icon="@drawable/ic_cancelar"
@@ -204,7 +204,7 @@
             android:backgroundTint="#1B5E20"
             android:paddingLeft="4dp"
             android:paddingRight="4dp"
-            android:text="Aceptar"
+            android:text="@string/boton_aceptar"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold"

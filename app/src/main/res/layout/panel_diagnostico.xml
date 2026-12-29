@@ -18,7 +18,7 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="DIAGNÓSTICO EN TIEMPO REAL (panelDiag)"
+            android:text="@string/diag_titulo"
             android:textColor="#FFD54F"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -31,7 +31,7 @@
             android:minHeight="0dp"
             android:paddingStart="8dp"
             android:paddingEnd="8dp"
-            android:text="SIMUL"
+            android:text="@string/diag_btn_simul"
             android:textColor="#FFFFFF"
             android:textSize="10sp"
             android:textStyle="bold" />
@@ -96,7 +96,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="Huso: 30"
+                android:text="@string/diag_huso_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -127,7 +127,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="X UTM: 0.00"
+                android:text="@string/diag_utm_x_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -139,7 +139,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="Y UTM: 0.00"
+                android:text="@string/diag_utm_y_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -151,7 +151,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="Incl: 0.00°"
+                android:text="@string/diag_incl_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -162,7 +162,7 @@
                 android:ellipsize="end"
                 android:fontFamily="monospace"
                 android:maxLines="1"
-                android:text="Vel: 0.00 km/h"
+                android:text="@string/diag_vel_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
         </TableRow>
@@ -182,7 +182,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="X Pat: 0.00"
+                android:text="@string/diag_x_pat_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -194,7 +194,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="Y Pat: 0.00"
+                android:text="@string/diag_y_pat_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -217,7 +217,7 @@
                 android:ellipsize="end"
                 android:fontFamily="monospace"
                 android:maxLines="1"
-                android:text="Ret: 0.000 s"
+                android:text="@string/diag_ret_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
         </TableRow>
@@ -237,7 +237,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="X A: 0.00"
+                android:text="@string/diag_x_a_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -249,7 +249,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="Y A: 0.00"
+                android:text="@string/diag_y_a_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -261,7 +261,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="X B: 0.00"
+                android:text="@string/diag_x_b_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 
@@ -272,7 +272,7 @@
                 android:ellipsize="end"
                 android:fontFamily="monospace"
                 android:maxLines="1"
-                android:text="Y B: 0.00"
+                android:text="@string/diag_y_b_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
         </TableRow>
@@ -304,7 +304,7 @@
                 android:fontFamily="monospace"
                 android:maxLines="1"
                 android:paddingEnd="8dp"
-                android:text="Desv: 0.0 cm"
+                android:text="@string/diag_desv_default"
                 android:textColor="#FFFFFF"
                 android:textSize="10sp" />
 

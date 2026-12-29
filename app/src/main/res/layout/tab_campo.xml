@@ -30,7 +30,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CAMPO:"
+                    android:text="@string/label_campo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -41,7 +41,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:backgroundTint="#455A64"
-                    android:text="Seleccionar... ▼"
+                    android:text="@string/btn_seleccionar_dropdown"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp" />
 
@@ -56,7 +56,7 @@
                     android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:backgroundTint="#0277BD"
-                    android:text="NUEVO"
+                    android:text="@string/btn_nuevo"
                     android:textColor="#FFFFFF"
                     android:textSize="14dp"
                     app:icon="@drawable/ic_anadir"
@@ -68,7 +68,7 @@
                     android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:backgroundTint="#B71C1C"
-                    android:text="BORRAR"
+                    android:text="@string/btn_eliminar_upper"
                     android:textColor="#FFFFFF"
                     android:textSize="14dp"
                     app:icon="@drawable/ic_borrar"
@@ -79,7 +79,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:backgroundTint="#1B5E20"
-                    android:text="GUARDAR"
+                    android:text="@string/btn_guardar_upper"
                     android:textColor="#FFFFFF"
                     android:textSize="14dp"
                     android:textStyle="bold"
@@ -107,7 +107,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Dimensiones y Separaciones de Cultivo"
+                    android:text="@string/campo_dimensiones_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -130,7 +130,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="ANCHO PASADAS 'A' (m)"
+                            android:text="@string/campo_ancho_pasadas"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -159,7 +159,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DISTANCIA PLANTAS 'B' (m)"
+                            android:text="@string/campo_distancia_plantas"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -187,7 +187,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="HISTÉRESIS 'C' (m)"
+                            android:text="@string/campo_histeresis"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -223,7 +223,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="TRESBOLILLO (Disposición en Quincunce)"
+                        android:text="@string/campo_tresbolillo"
                         android:textSize="13sp"
                         android:textStyle="bold" />
 
@@ -233,7 +233,7 @@
                         android:layout_width="140dp"
                         android:layout_height="60dp"
                         android:layout_marginEnd="8dp"
-                        android:contentDescription="Diagrama Surcos y Plantas"
+                        android:contentDescription="@string/campo_diagrama_desc"
                         android:scaleType="fitCenter"
                         android:src="@drawable/img_surcos_plantas" />
 

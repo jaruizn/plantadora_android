@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.agrocontrol.plantadora.PlantadoraApp
+import com.agrocontrol.plantadora.R
 import com.agrocontrol.plantadora.data.hardware.CanBaudRateBroadcast
 import com.agrocontrol.plantadora.data.hardware.GpsServiceManager
 import com.agrocontrol.plantadora.data.hardware.HardwareIoService
@@ -347,7 +348,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         if (_patron.value?.estado == Patron.EstadoPatron.CON_PUNTO_B) {
             _estado.value = EstadoApp.MARCHA
         } else {
-            _mensajeError.value = "Defina los puntos A y B antes de comenzar"
+            _mensajeError.value = getApplication<Application>().getString(R.string.err_definir_ab)
         }
     }
 
@@ -365,7 +366,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     fun capturarPuntoA() {
         val actual = _patron.value ?: run {
-            _mensajeError.value = "Seleccione o cree un trabajo antes de definir los puntos A y B"
+            _mensajeError.value = getApplication<Application>().getString(R.string.err_seleccionar_trabajo_ab)
             return
         }
         val cinemaActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value
@@ -838,7 +839,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
                     _configuracion.value = nuevaCfg
                     repo.guardarConfiguracion(nuevaCfg)
                 } else {
-                    _mensajeError.value = "No se recibieron datos del inclinómetro CANbus para calibrar."
+                    _mensajeError.value = getApplication<Application>().getString(R.string.err_imu_sin_datos)
                 }
             } finally {
                 _calibrandoImu.value = false

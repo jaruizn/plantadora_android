@@ -30,7 +30,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="PLANTADORA:"
+                    android:text="@string/label_plantadora"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -41,7 +41,7 @@
                     android:layout_height="48dp"
                     android:layout_marginStart="8dp"
                     android:backgroundTint="#455A64"
-                    android:text="Seleccionar... ▼"
+                    android:text="@string/btn_seleccionar_dropdown"
                     android:textColor="#FFFFFF"
                     android:textSize="13sp"
                     app:iconSize="36dp" />
@@ -57,7 +57,7 @@
                     android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:backgroundTint="#E65100"
-                    android:text="TEST MOTOR"
+                    android:text="@string/btn_test_motor"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -70,7 +70,7 @@
                     android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:backgroundTint="#0277BD"
-                    android:text="NUEVA"
+                    android:text="@string/btn_nueva"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     app:icon="@drawable/ic_anadir"
@@ -82,7 +82,7 @@
                     android:layout_height="48dp"
                     android:layout_marginEnd="6dp"
                     android:backgroundTint="#B71C1C"
-                    android:text="BORRAR"
+                    android:text="@string/btn_eliminar_upper"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     app:icon="@drawable/ic_borrar"
@@ -93,7 +93,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:backgroundTint="#1B5E20"
-                    android:text="GUARDAR"
+                    android:text="@string/btn_guardar_upper"
                     android:textColor="#FFFFFF"
                     android:textSize="12sp"
                     android:textStyle="bold"
@@ -121,7 +121,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Punto de Plantado: Desplazamiento XYZ respecto a la antena GPS (m)"
+                    android:text="@string/plantadora_punto_plantado_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -144,7 +144,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DESPLAZAMIENTO X (+ derecha, m)"
+                            android:text="@string/plantadora_despl_x"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -173,7 +173,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DESPLAZAMIENTO Y (+ delante, m)"
+                            android:text="@string/plantadora_despl_y"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -202,7 +202,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="DESPLAZAMIENTO Z (+ arriba, m)"
+                            android:text="@string/plantadora_despl_z"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -240,7 +240,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Modo de Actuación del Plantador"
+                    android:text="@string/plantadora_modo_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -258,7 +258,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="16dp"
                         android:checked="true"
-                        android:text="NORIA"
+                        android:text="@string/plantadora_modo_noria"
                         android:textStyle="bold" />
 
                     <RadioButton
@@ -266,14 +266,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginEnd="16dp"
-                        android:text="TIEMPO"
+                        android:text="@string/plantadora_modo_tiempo"
                         android:textStyle="bold" />
 
                     <RadioButton
                         android:id="@+id/rbModoPiston"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="PISTÓN"
+                        android:text="@string/plantadora_modo_piston"
                         android:textStyle="bold" />
                 </RadioGroup>
 
@@ -305,7 +305,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Pulso Sensor (s)"
+                            android:text="@string/plantadora_pulso_sensor"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -325,7 +325,7 @@
                         android:id="@+id/chkSegundoSensor"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Segundo Sensor Activo"
+                        android:text="@string/plantadora_segundo_sensor"
                         android:textSize="13sp" />
                 </LinearLayout>
 
@@ -349,7 +349,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Pulso Tiempo (s)"
+                            android:text="@string/plantadora_pulso_tiempo"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -377,7 +377,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tiempo Apertura (s)"
+                            android:text="@string/plantadora_tiempo_apertura"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -412,7 +412,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Pulso Pistón (s)"
+                            android:text="@string/plantadora_pulso_piston"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 

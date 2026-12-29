@@ -13,6 +13,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.agrocontrol.plantadora.PlantadoraApp
+import com.agrocontrol.plantadora.R
 import com.agrocontrol.plantadora.databinding.DialogAvisoResponsabilidadBinding
 import com.agrocontrol.plantadora.databinding.DialogPuntoCBinding
 import com.agrocontrol.plantadora.databinding.DialogSelectorPerfilesBinding
@@ -266,8 +267,8 @@ object DialogsManager {
         binding.tvPuntoCUtmX.text = "UtmX: %.2f".format(cinema.utmX)
         binding.tvPuntoCUtmY.text = "UtmY: %.2f".format(cinema.utmY)
 
-        patron.puntoA?.let { a -> binding.tvPuntoCA.text = "Punto A: (%.2f, %.2f)".format(a.x, a.y) }
-        patron.puntoB?.let { b -> binding.tvPuntoCB.text = "Punto B: (%.2f, %.2f)".format(b.x, b.y) }
+        patron.puntoA?.let { a -> binding.tvPuntoCA.text = context.getString(R.string.punto_c_punto_a_fmt, a.x, a.y) }
+        patron.puntoB?.let { b -> binding.tvPuntoCB.text = context.getString(R.string.punto_c_punto_b_fmt, b.x, b.y) }
 
         var anguloC = patron.falsaEscuadra.toString()
         var retrasoA = "0.0"
@@ -339,19 +340,25 @@ object DialogsManager {
                 val p = status.payload
                 val exp = dateFmt.format(Date(p.expiresAt * 1000L))
                 val auth = lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)
-                "Estado: ACTIVA (${p.customerName})\n" +
-                    "Clave: ${p.licenseKey}\n" +
-                    "Módulo PLANTADORA: ${if (auth) "AUTORIZADO" else "NO AUTORIZADO"}\n" +
-                    "Caduca: $exp"
+                val authText = context.getString(
+                    if (auth) R.string.lic_autorizado else R.string.lic_no_autorizado
+                )
+                context.getString(R.string.lic_estado_activa, p.customerName, p.licenseKey, authText, exp)
             }
-            is LicenseStatusResult.NotActivated -> "Estado: SIN LICENCIA\n${status.reason}"
-            is LicenseStatusResult.Expired -> "Estado: CADUCADA (${dateFmt.format(Date(status.expirationDate * 1000L))})"
-            is LicenseStatusResult.NotYetValid -> "Estado: NO VÁLIDA TODAVÍA"
+            is LicenseStatusResult.NotActivated ->
+                context.getString(R.string.lic_estado_sin_licencia, status.reason)
+            is LicenseStatusResult.Expired ->
+                context.getString(R.string.lic_estado_caducada, dateFmt.format(Date(status.expirationDate * 1000L)))
+            is LicenseStatusResult.NotYetValid ->
+                context.getString(R.string.lic_estado_no_valida_todavia)
             is LicenseStatusResult.OfflineGracePeriodExceeded ->
-                "Estado: PERIODO OFFLINE EXCEDIDO (${status.daysOffline}/${status.maxDays} días)"
-            is LicenseStatusResult.ClockRollbackDetected -> "Estado: RELOJ ALTERADO\n${status.detail}"
-            is LicenseStatusResult.InvalidSignature -> "Estado: FIRMA INVÁLIDA\n${status.reason}"
-            is LicenseStatusResult.HardwareMismatch -> "Estado: ERROR HARDWARE\n${status.reason}"
+                context.getString(R.string.lic_estado_offline_excedido, status.daysOffline, status.maxDays)
+            is LicenseStatusResult.ClockRollbackDetected ->
+                context.getString(R.string.lic_estado_reloj_alterado, status.detail)
+            is LicenseStatusResult.InvalidSignature ->
+                context.getString(R.string.lic_estado_firma_invalida, status.reason)
+            is LicenseStatusResult.HardwareMismatch ->
+                context.getString(R.string.lic_estado_error_hardware, status.reason)
         }
     }
 
@@ -373,7 +380,7 @@ object DialogsManager {
             setPadding(0, 0, 0, 12)
         }
         val etClave = EditText(context).apply {
-            hint = "Clave de licencia (ej. XXXX-XXXX-XXXX-XXXX)"
+            hint = context.getString(R.string.lic_hint_clave)
             isSingleLine = true
         }
         val tvProgreso = TextView(context).apply {
@@ -389,19 +396,19 @@ object DialogsManager {
         refrescarEstado()
 
         root.addView(tvEstado)
-        root.addView(TextView(context).apply { text = "Clave de activación:"; textSize = 12f })
+        root.addView(TextView(context).apply { text = context.getString(R.string.lic_label_clave); textSize = 12f })
         root.addView(etClave)
         root.addView(tvProgreso)
 
         val builder = AlertDialog.Builder(context)
-            .setTitle("Licencia Plantadora")
+            .setTitle(R.string.lic_dialog_titulo)
             .setView(root)
             .setCancelable(!bloqueante)
-            .setPositiveButton("Activar", null)
-            .setNeutralButton("Sincronizar / Check-in", null)
+            .setPositiveButton(R.string.lic_btn_activar, null)
+            .setNeutralButton(R.string.lic_btn_checkin, null)
 
         if (!bloqueante) {
-            builder.setNegativeButton("Cerrar", null)
+            builder.setNegativeButton(R.string.btn_cerrar, null)
         }
 
         val dialog = builder.create()
@@ -411,7 +418,7 @@ object DialogsManager {
             val key = etClave.text.toString().trim()
             val url = lm.getServerUrl()
             if (key.isEmpty()) {
-                tvProgreso.text = "Introduce una clave de licencia."
+                tvProgreso.text = context.getString(R.string.lic_err_clave_vacia)
                 return@setOnClickListener
             }
             scope.launch {
@@ -423,10 +430,11 @@ object DialogsManager {
                         onLicenciaValida()
                         dialog.dismiss()
                     } else {
-                        tvProgreso.text = "Licencia activada, pero no incluye el módulo PLANTADORA."
+                        tvProgreso.text = context.getString(R.string.lic_err_sin_modulo)
                     }
                 } catch (e: Exception) {
-                    tvProgreso.text = "Error: ${e.message ?: "No se pudo activar"}"
+                    val detail = e.message ?: context.getString(R.string.lic_err_activar_default)
+                    tvProgreso.text = context.getString(R.string.lic_err_fmt, detail)
                 }
             }
         }
@@ -443,10 +451,11 @@ object DialogsManager {
                         onLicenciaValida()
                         dialog.dismiss()
                     } else {
-                        tvProgreso.text = "Check-in completado ($statusStr). Pendiente de asignación."
+                        tvProgreso.text = context.getString(R.string.lic_checkin_pendiente, statusStr)
                     }
                 } catch (e: Exception) {
-                    tvProgreso.text = "Error check-in: ${e.message ?: "Sin conexión"}"
+                    val detail = e.message ?: context.getString(R.string.lic_err_sin_conexion)
+                    tvProgreso.text = context.getString(R.string.lic_err_checkin_fmt, detail)
                 }
             }
         }

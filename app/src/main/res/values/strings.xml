@@ -142,4 +142,231 @@
     <string name="aviso_footer">Al pulsar «Aceptar» confirmas que has leído y entendido este aviso, que vas a cumplirlo y que tienes la formación necesaria para usar el sistema. Si pulsas «Rechazar», la aplicación se cierra.</string>
     <string name="aviso_rechazar">Rechazar</string>
     <string name="aviso_aceptar">Aceptar</string>
+
+    <!-- Navegación y botonera principal -->
+    <string name="tab_trabajo_upper">TRABAJO</string>
+    <string name="tab_plantadora_upper">PLANTADORA</string>
+    <string name="tab_campo_upper">CAMPO</string>
+    <string name="tab_puertos_upper">PUERTOS</string>
+    <string name="tab_config_upper">CONFIG</string>
+    <string name="btn_info">INFO</string>
+    <string name="btn_borrar_upper">BORRAR</string>
+    <string name="btn_coord_short">COORD.</string>
+    <string name="btn_iniciar">INICIAR</string>
+    <string name="btn_parar_upper">PARAR</string>
+    <string name="btn_apagar">APAGAR</string>
+    <string name="btn_salir">SALIR</string>
+
+    <!-- Barra de estado GPS y trabajo -->
+    <string name="status_velocidad_fmt">VELOCIDAD: %1$.1f km/h</string>
+    <string name="status_rumbo_fmt">RUMBO: %1$.0f°</string>
+    <string name="status_inclinacion_fmt">INCLINACIÓN: %1$.1f°</string>
+    <string name="status_velocidad_default">VELOCIDAD: 0.0 km/h</string>
+    <string name="status_rumbo_default">RUMBO: 0°</string>
+    <string name="status_inclinacion_default">INCLINACIÓN: 0.0°</string>
+    <string name="status_sensor_1">Sensor 1</string>
+    <string name="status_sensor_2">Sensor 2</string>
+    <string name="status_valvula_1">Valvula 1</string>
+    <string name="status_sensor_1_default">Sensor 1 ●</string>
+    <string name="status_sensor_2_default">Sensor 2 ●</string>
+    <string name="status_valvula_1_default">Valvula 1 ●</string>
+    <string name="status_trabajo_fmt">TRABAJO: %1$s</string>
+    <string name="status_ancho_fmt">ANCHO: %1$.2f m</string>
+    <string name="status_distancia_fmt">DISTANCIA: %1$.2f m</string>
+    <string name="status_plantas_fmt">PLANTAS: %1$d</string>
+    <string name="status_trabajo_default">TRABAJO: —</string>
+    <string name="status_ancho_default">ANCHO: 1.00 m</string>
+    <string name="status_distancia_default">DISTANCIA: 0.50 m</string>
+    <string name="status_plantas_default">PLANTAS: 0</string>
+
+    <!-- Pestaña Trabajo -->
+    <string name="btn_zoom_mas_short">Z+</string>
+    <string name="btn_zoom_menos_short">Z-</string>
+    <string name="btn_despl_short">DESPL</string>
+    <string name="btn_punto_a_upper">PUNTO A</string>
+    <string name="btn_punto_a_short">A</string>
+    <string name="btn_punto_b_short">B</string>
+    <string name="btn_abrir_upper">ABRIR</string>
+    <string name="btn_anadir_upper">AÑADIR</string>
+
+    <!-- Pestaña Plantadora -->
+    <string name="label_plantadora">PLANTADORA:</string>
+    <string name="btn_seleccionar_dropdown">Seleccionar... ▼</string>
+    <string name="btn_selector_nombre">%1$s ▼</string>
+    <string name="btn_test_motor">TEST MOTOR</string>
+    <string name="btn_nueva">NUEVA</string>
+    <string name="btn_eliminar_upper">BORRAR</string>
+    <string name="btn_guardar_upper">GUARDAR</string>
+    <string name="plantadora_punto_plantado_titulo">Punto de Plantado: Desplazamiento XYZ respecto a la antena GPS (m)</string>
+    <string name="plantadora_despl_x">DESPLAZAMIENTO X (+ derecha, m)</string>
+    <string name="plantadora_despl_y">DESPLAZAMIENTO Y (+ delante, m)</string>
+    <string name="plantadora_despl_z">DESPLAZAMIENTO Z (+ arriba, m)</string>
+    <string name="plantadora_modo_titulo">Modo de Actuación del Plantador</string>
+    <string name="plantadora_modo_noria">NORIA</string>
+    <string name="plantadora_modo_tiempo">TIEMPO</string>
+    <string name="plantadora_modo_piston">PISTÓN</string>
+    <string name="plantadora_pulso_sensor">Pulso Sensor (s)</string>
+    <string name="plantadora_segundo_sensor">Segundo Sensor Activo</string>
+    <string name="plantadora_pulso_tiempo">Pulso Tiempo (s)</string>
+    <string name="plantadora_tiempo_apertura">Tiempo Apertura (s)</string>
+    <string name="plantadora_pulso_piston">Pulso Pistón (s)</string>
+
+    <!-- Pestaña Campo -->
+    <string name="label_campo">CAMPO:</string>
+    <string name="btn_nuevo">NUEVO</string>
+    <string name="campo_dimensiones_titulo">Dimensiones y Separaciones de Cultivo</string>
+    <string name="campo_ancho_pasadas">ANCHO PASADAS \'A\' (m)</string>
+    <string name="campo_distancia_plantas">DISTANCIA PLANTAS \'B\' (m)</string>
+    <string name="campo_histeresis">HISTÉRESIS \'C\' (m)</string>
+    <string name="campo_tresbolillo">TRESBOLILLO (Disposición en Quincunce)</string>
+    <string name="campo_diagrama_desc">Diagrama Surcos y Plantas</string>
+
+    <!-- Pestaña Puertos -->
+    <string name="puertos_titulo">CONFIGURACIÓN DE PUERTOS Y HARDWARE (PESTAÑA_PUERTOS)</string>
+    <string name="btn_guardar_puertos">GUARDAR PUERTOS</string>
+    <string name="puertos_receptor_gps">Receptor GPS (NMEA)</string>
+    <string name="puertos_debug">DEBUG (panelDiag)</string>
+    <string name="btn_simular_fichero">SIMULAR FICHERO</string>
+    <string name="btn_parar_simulacion">PARAR SIMULACIÓN</string>
+    <string name="btn_escuchar_nmea">ESCUCHAR NMEA</string>
+    <string name="btn_parar_nmea">PARAR NMEA</string>
+    <string name="puertos_velocidad_serie">Velocidad puerto serie (bps):</string>
+    <string name="puertos_tramas_nmea">Tramas NMEA en tiempo real (CAJA_DATOS_NMEA):</string>
+    <string name="puertos_esperando_nmea">[Esperando datos NMEA...]</string>
+    <string name="puertos_sin_datos_nmea">[Sin datos NMEA]</string>
+    <string name="puertos_desplazador">DESPLAZADOR HIDRÁULICO</string>
+    <string name="btn_test_izq">TEST IZQ</string>
+    <string name="btn_test_dcha">TEST DCHA</string>
+    <string name="puertos_banda_muerta">Banda Muerta (cm)</string>
+    <string name="puertos_pwm_desplazador">PWM Desplazador (1-100%)</string>
+    <string name="puertos_imu_titulo">SENSOR DE INCLINACIÓN IMU (CANBUS)</string>
+    <string name="puertos_imu_sin_calibrar">Estado: SIN CALIBRAR</string>
+    <string name="puertos_imu_calibrado">Estado: CALIBRADO</string>
+    <string name="btn_calibrar_imu">CALIBRAR IMU</string>
+    <string name="btn_calibrando_imu">CALIBRANDO...</string>
+    <string name="puertos_pitch_fmt">Pitch (Long): %1$.2f°</string>
+    <string name="puertos_roll_fmt">Roll (Trans): %1$.2f°</string>
+    <string name="puertos_montaje_horizontal">Montaje Horizontal</string>
+    <string name="puertos_respuesta_imu">Respuesta IMU (1-100)</string>
+
+    <!-- Pestaña Config -->
+    <string name="cfg_titulo">CONFIGURACIÓN DE PARÁMETROS DEL SISTEMA (CONFIGURACION_XML)</string>
+    <string name="btn_guardar_config">GUARDAR CONFIGURACIÓN</string>
+    <string name="cfg_tiempos_titulo">Tiempos de Válvula y Retardo</string>
+    <string name="cfg_tiempo_max_valvula">Tiempo Máx. Válvula (ms)</string>
+    <string name="cfg_pulso_minimo">Pulso Mínimo (ms)</string>
+    <string name="cfg_incremento_retardo">Incremento Retardo (ms)</string>
+    <string name="cfg_filtros_titulo">Filtros y Medias Móviles</string>
+    <string name="cfg_medias_sensor">Medias Sensor</string>
+    <string name="cfg_medias_velocidad">Medias Velocidad</string>
+    <string name="cfg_medias_rumbo">Medias Rumbo (ptos)</string>
+    <string name="cfg_extrapolacion_titulo">Extrapolación NMEA y Compensación de Ejes</string>
+    <string name="cfg_extrapolacion_nmea">Extrapolación NMEA</string>
+    <string name="cfg_puntos_extrapolacion">Puntos Extrapolación</string>
+    <string name="cfg_operacion_titulo">Operación, Audio y Seguridad</string>
+    <string name="cfg_plantar_dgps">Plantar con DGPS / RTK</string>
+    <string name="cfg_sonido_habilitado">Sonido Habilitado</string>
+    <string name="cfg_can_titulo">Bus CAN (CANopen) - Velocidad (bps)</string>
+
+    <!-- Panel de diagnóstico -->
+    <string name="diag_titulo">DIAGNÓSTICO EN TIEMPO REAL (panelDiag)</string>
+    <string name="diag_btn_simul">SIMUL</string>
+    <string name="diag_lat_fmt">Lat: %1$.6f</string>
+    <string name="diag_lon_fmt">Lon: %1$.6f</string>
+    <string name="diag_huso_fmt">Huso: %1$d</string>
+    <string name="diag_alt_fmt">Alt: %1$.2f m</string>
+    <string name="diag_utm_x_fmt">X UTM: %1$.2f</string>
+    <string name="diag_utm_y_fmt">Y UTM: %1$.2f</string>
+    <string name="diag_incl_fmt">Incl: %1$.2f°</string>
+    <string name="diag_vel_fmt">Vel: %1$.2f km/h</string>
+    <string name="diag_x_pat_fmt">X Pat: %1$.2f</string>
+    <string name="diag_y_pat_fmt">Y Pat: %1$.2f</string>
+    <string name="diag_rot_fmt">Rot: %1$.2f°</string>
+    <string name="diag_ret_fmt">Ret: %1$.3f s</string>
+    <string name="diag_x_a_fmt">X A: %1$.2f</string>
+    <string name="diag_y_a_fmt">Y A: %1$.2f</string>
+    <string name="diag_x_b_fmt">X B: %1$.2f</string>
+    <string name="diag_y_b_fmt">Y B: %1$.2f</string>
+    <string name="diag_dist_fmt">Dist: %1$.3f m</string>
+    <string name="diag_desv_fmt">Desv: %1$.1f cm</string>
+    <string name="diag_long_fmt">Long: %1$.2f°</string>
+    <string name="diag_trans_fmt">Trans: %1$.2f°</string>
+    <string name="diag_huso_default">Huso: 30</string>
+    <string name="diag_utm_x_default">X UTM: 0.00</string>
+    <string name="diag_utm_y_default">Y UTM: 0.00</string>
+    <string name="diag_incl_default">Incl: 0.00°</string>
+    <string name="diag_vel_default">Vel: 0.00 km/h</string>
+    <string name="diag_x_pat_default">X Pat: 0.00</string>
+    <string name="diag_y_pat_default">Y Pat: 0.00</string>
+    <string name="diag_ret_default">Ret: 0.000 s</string>
+    <string name="diag_x_a_default">X A: 0.00</string>
+    <string name="diag_y_a_default">Y A: 0.00</string>
+    <string name="diag_x_b_default">X B: 0.00</string>
+    <string name="diag_y_b_default">Y B: 0.00</string>
+    <string name="diag_desv_default">Desv: 0.0 cm</string>
+
+    <!-- Diálogo Punto C / Selector / Teclado -->
+    <string name="punto_c_titulo">Editor de Coordenadas / Falsa Escuadra</string>
+    <string name="punto_c_punto_a_fmt">Punto A: (%1$.2f, %2$.2f)</string>
+    <string name="punto_c_punto_b_fmt">Punto B: (%1$.2f, %2$.2f)</string>
+    <string name="punto_c_punto_a_default">Punto A: (0.00, 0.00)</string>
+    <string name="punto_c_punto_b_default">Punto B: (0.00, 0.00)</string>
+    <string name="punto_c_angulo_label">Ángulo A-B-C (°)</string>
+    <string name="punto_c_crear_gps">Crear C desde GPS</string>
+    <string name="punto_c_retrasar_a">Retrasar Punto A (m)</string>
+    <string name="punto_c_error_angulo">⚠ Ángulo fuera del rango válido (45°-135° ó 225°-315°)</string>
+    <string name="selector_titulo_default">Seleccionar Perfil</string>
+    <string name="teclado_cancelar_upper">CANCELAR</string>
+    <string name="teclado_espacio_upper">ESPACIO</string>
+    <string name="teclado_aceptar_upper">ACEPTAR</string>
+
+    <!-- Diálogos de almacenamiento, sistema y errores -->
+    <string name="storage_permiso_titulo">Permisos de almacenamiento</string>
+    <string name="storage_permiso_msg">La aplicación necesita permiso de almacenamiento externo para guardar los perfiles, campos y configuración en la carpeta \"Plantadora\".</string>
+    <string name="storage_conceder">Conceder permiso</string>
+    <string name="storage_denegado_titulo">Permiso necesario</string>
+    <string name="storage_denegado_msg">Sin permiso de almacenamiento externo no es posible acceder ni guardar los datos de la plantadora.</string>
+    <string name="storage_reintentar">Reintentar</string>
+    <string name="storage_abrir_ajustes">Abrir Ajustes</string>
+    <string name="storage_carpeta_titulo">Carpeta de almacenamiento</string>
+    <string name="storage_carpeta_msg">Seleccione la carpeta del almacenamiento externo donde se guardarán los datos. Se creará un directorio \"Plantadora\" dentro de la carpeta elegida.</string>
+    <string name="storage_carpeta_error">No se pudo crear la carpeta \"Plantadora\" en la ubicación elegida. Por favor, seleccione otra carpeta con permisos de escritura.</string>
+    <string name="storage_seleccionar_carpeta">Seleccionar carpeta</string>
+    <string name="apagar_titulo">Apagar Plantadora</string>
+    <string name="apagar_msg">¿Desea cerrar la aplicación de la plantadora?</string>
+    <string name="apagar_confirmar">Sí, salir</string>
+    <string name="pin_incorrecto_titulo">PIN Incorrecto</string>
+    <string name="pin_incorrecto_msg">La clave ingresada no es válida.</string>
+    <string name="aviso_dialog_titulo">Aviso</string>
+    <string name="acerca_de_full_titulo">PLANT V2.0 AGROCONTROL</string>
+    <string name="acerca_de_msg_fmt">Sistema de Guiado y Control de Plantadora de Precisión\n\n── INFORMACIÓN DE LICENCIA ──\n%1$s</string>
+    <string name="btn_cerrar">Cerrar</string>
+    <string name="btn_gestionar_licencia">Gestionar Licencia</string>
+    <string name="err_definir_ab">Defina los puntos A y B antes de comenzar</string>
+    <string name="err_seleccionar_trabajo_ab">Seleccione o cree un trabajo antes de definir los puntos A y B</string>
+    <string name="err_imu_sin_datos">No se recibieron datos del inclinómetro CANbus para calibrar.</string>
+
+    <!-- Licencias -->
+    <string name="lic_estado_activa">Estado: ACTIVA (%1$s)\nClave: %2$s\nMódulo PLANTADORA: %3$s\nCaduca: %4$s</string>
+    <string name="lic_autorizado">AUTORIZADO</string>
+    <string name="lic_no_autorizado">NO AUTORIZADO</string>
+    <string name="lic_estado_sin_licencia">Estado: SIN LICENCIA\n%1$s</string>
+    <string name="lic_estado_caducada">Estado: CADUCADA (%1$s)</string>
+    <string name="lic_estado_no_valida_todavia">Estado: NO VÁLIDA TODAVÍA</string>
+    <string name="lic_estado_offline_excedido">Estado: PERIODO OFFLINE EXCEDIDO (%1$d/%2$d días)</string>
+    <string name="lic_estado_reloj_alterado">Estado: RELOJ ALTERADO\n%1$s</string>
+    <string name="lic_estado_firma_invalida">Estado: FIRMA INVÁLIDA\n%1$s</string>
+    <string name="lic_estado_error_hardware">Estado: ERROR HARDWARE\n%1$s</string>
+    <string name="lic_hint_clave">Clave de licencia (ej. XXXX-XXXX-XXXX-XXXX)</string>
+    <string name="lic_label_clave">Clave de activación:</string>
+    <string name="lic_dialog_titulo">Licencia Plantadora</string>
+    <string name="lic_btn_activar">Activar</string>
+    <string name="lic_btn_checkin">Sincronizar / Check-in</string>
+    <string name="lic_err_clave_vacia">Introduce una clave de licencia.</string>
+    <string name="lic_err_sin_modulo">Licencia activada, pero no incluye el módulo PLANTADORA.</string>
+    <string name="lic_err_activar_default">No se pudo activar</string>
+    <string name="lic_err_fmt">Error: %1$s</string>
+    <string name="lic_checkin_pendiente">Check-in completado (%1$s). Pendiente de asignación.</string>
+    <string name="lic_err_sin_conexion">Sin conexión</string>
+    <string name="lic_err_checkin_fmt">Error check-in: %1$s</string>
 </resources>

@@ -70,7 +70,7 @@
             android:layout_width="140dp"
             android:layout_height="match_parent"
             android:backgroundTint="#616161"
-            android:text="CANCELAR"
+            android:text="@string/teclado_cancelar_upper"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -83,7 +83,7 @@
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:backgroundTint="#37474F"
-            android:text="ESPACIO"
+            android:text="@string/teclado_espacio_upper"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -93,7 +93,7 @@
             android:layout_width="140dp"
             android:layout_height="match_parent"
             android:backgroundTint="#1B5E20"
-            android:text="ACEPTAR"
+            android:text="@string/teclado_aceptar_upper"
             android:textColor="#FFFFFF"
             android:textSize="14sp"
             android:textStyle="bold" />

@@ -15,7 +15,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1.2"
-        android:text="TRABAJO: —"
+        android:text="@string/status_trabajo_default"
         android:textColor="#FFFFFF"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -26,7 +26,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="ANCHO: 1.00 m"
+        android:text="@string/status_ancho_default"
         android:textColor="#81D4FA"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -37,7 +37,7 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
-        android:text="DISTANCIA: 0.50 m"
+        android:text="@string/status_distancia_default"
         android:textColor="#A5D6A7"
         android:textSize="13sp"
         android:textStyle="bold" />
@@ -49,7 +49,7 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:gravity="end"
-        android:text="PLANTAS: 0"
+        android:text="@string/status_plantas_default"
         android:textColor="#FFEE58"
         android:textSize="14sp"
         android:textStyle="bold" />

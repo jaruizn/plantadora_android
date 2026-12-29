@@ -3,6 +3,8 @@
     <string name="app_name">Planter</string>
 
     <!-- Main screen - Status bar -->
+    <string name="status_vel">%1$.1f km/h</string>
+    <string name="status_rumbo">%1$.0f°</string>
     <string name="status_diferencial">RTK</string>
     <string name="status_dgps">DGPS</string>
     <string name="status_sin_correccion">GPS</string>
@@ -112,6 +114,7 @@
     <string name="msg_sin_dgps">No differential correction. Cannot plant.</string>
 
     <!-- About -->
+    <string name="acerca_de_titulo">PLANT V%1$s</string>
     <string name="acerca_de_empresa">AGROCONTROL TECHNOLOGIES</string>
 
     <!-- Inclinometer calibration -->
@@ -139,4 +142,231 @@
     <string name="aviso_footer">By pressing \"Accept\" you confirm that you have read and understood this notice, that you will comply with it, and that you have the necessary training to use the system. If you press \"Decline\", the application will close.</string>
     <string name="aviso_rechazar">Decline</string>
     <string name="aviso_aceptar">Accept</string>
+
+    <!-- Navigation and main buttons -->
+    <string name="tab_trabajo_upper">WORK</string>
+    <string name="tab_plantadora_upper">PLANTER</string>
+    <string name="tab_campo_upper">FIELD</string>
+    <string name="tab_puertos_upper">PORTS</string>
+    <string name="tab_config_upper">SETTINGS</string>
+    <string name="btn_info">INFO</string>
+    <string name="btn_borrar_upper">CLEAR</string>
+    <string name="btn_coord_short">COORD.</string>
+    <string name="btn_iniciar">START</string>
+    <string name="btn_parar_upper">STOP</string>
+    <string name="btn_apagar">POWER OFF</string>
+    <string name="btn_salir">EXIT</string>
+
+    <!-- GPS and work status bars -->
+    <string name="status_velocidad_fmt">SPEED: %1$.1f km/h</string>
+    <string name="status_rumbo_fmt">HEADING: %1$.0f°</string>
+    <string name="status_inclinacion_fmt">TILT: %1$.1f°</string>
+    <string name="status_velocidad_default">SPEED: 0.0 km/h</string>
+    <string name="status_rumbo_default">HEADING: 0°</string>
+    <string name="status_inclinacion_default">TILT: 0.0°</string>
+    <string name="status_sensor_1">Sensor 1</string>
+    <string name="status_sensor_2">Sensor 2</string>
+    <string name="status_valvula_1">Valve 1</string>
+    <string name="status_sensor_1_default">Sensor 1 ●</string>
+    <string name="status_sensor_2_default">Sensor 2 ●</string>
+    <string name="status_valvula_1_default">Valve 1 ●</string>
+    <string name="status_trabajo_fmt">JOB: %1$s</string>
+    <string name="status_ancho_fmt">WIDTH: %1$.2f m</string>
+    <string name="status_distancia_fmt">SPACING: %1$.2f m</string>
+    <string name="status_plantas_fmt">PLANTS: %1$d</string>
+    <string name="status_trabajo_default">JOB: —</string>
+    <string name="status_ancho_default">WIDTH: 1.00 m</string>
+    <string name="status_distancia_default">SPACING: 0.50 m</string>
+    <string name="status_plantas_default">PLANTS: 0</string>
+
+    <!-- Work tab -->
+    <string name="btn_zoom_mas_short">Z+</string>
+    <string name="btn_zoom_menos_short">Z-</string>
+    <string name="btn_despl_short">SHIFT</string>
+    <string name="btn_punto_a_upper">POINT A</string>
+    <string name="btn_punto_a_short">A</string>
+    <string name="btn_punto_b_short">B</string>
+    <string name="btn_abrir_upper">OPEN</string>
+    <string name="btn_anadir_upper">ADD</string>
+
+    <!-- Planter tab -->
+    <string name="label_plantadora">PLANTER:</string>
+    <string name="btn_seleccionar_dropdown">Select... ▼</string>
+    <string name="btn_selector_nombre">%1$s ▼</string>
+    <string name="btn_test_motor">MOTOR TEST</string>
+    <string name="btn_nueva">NEW</string>
+    <string name="btn_eliminar_upper">DELETE</string>
+    <string name="btn_guardar_upper">SAVE</string>
+    <string name="plantadora_punto_plantado_titulo">Planting Point: XYZ offset from GPS antenna (m)</string>
+    <string name="plantadora_despl_x">X OFFSET (+ right, m)</string>
+    <string name="plantadora_despl_y">Y OFFSET (+ forward, m)</string>
+    <string name="plantadora_despl_z">Z OFFSET (+ up, m)</string>
+    <string name="plantadora_modo_titulo">Planter Actuation Mode</string>
+    <string name="plantadora_modo_noria">WHEEL</string>
+    <string name="plantadora_modo_tiempo">TIMED</string>
+    <string name="plantadora_modo_piston">PISTON</string>
+    <string name="plantadora_pulso_sensor">Sensor Pulse (s)</string>
+    <string name="plantadora_segundo_sensor">Second Sensor Active</string>
+    <string name="plantadora_pulso_tiempo">Time Pulse (s)</string>
+    <string name="plantadora_tiempo_apertura">Opening Time (s)</string>
+    <string name="plantadora_pulso_piston">Piston Pulse (s)</string>
+
+    <!-- Field tab -->
+    <string name="label_campo">FIELD:</string>
+    <string name="btn_nuevo">NEW</string>
+    <string name="campo_dimensiones_titulo">Crop Dimensions and Spacing</string>
+    <string name="campo_ancho_pasadas">PASS WIDTH \'A\' (m)</string>
+    <string name="campo_distancia_plantas">PLANT SPACING \'B\' (m)</string>
+    <string name="campo_histeresis">HYSTERESIS \'C\' (m)</string>
+    <string name="campo_tresbolillo">STAGGERED (Quincunx Layout)</string>
+    <string name="campo_diagrama_desc">Furrows and Plants Diagram</string>
+
+    <!-- Ports tab -->
+    <string name="puertos_titulo">PORTS &amp; HARDWARE SETTINGS</string>
+    <string name="btn_guardar_puertos">SAVE PORTS</string>
+    <string name="puertos_receptor_gps">GPS Receiver (NMEA)</string>
+    <string name="puertos_debug">DEBUG (panelDiag)</string>
+    <string name="btn_simular_fichero">SIMULATE FILE</string>
+    <string name="btn_parar_simulacion">STOP SIMULATION</string>
+    <string name="btn_escuchar_nmea">LISTEN NMEA</string>
+    <string name="btn_parar_nmea">STOP NMEA</string>
+    <string name="puertos_velocidad_serie">Serial port baud rate (bps):</string>
+    <string name="puertos_tramas_nmea">Real-time NMEA sentences:</string>
+    <string name="puertos_esperando_nmea">[Waiting for NMEA data...]</string>
+    <string name="puertos_sin_datos_nmea">[No NMEA data]</string>
+    <string name="puertos_desplazador">HYDRAULIC SHIFTER</string>
+    <string name="btn_test_izq">TEST LEFT</string>
+    <string name="btn_test_dcha">TEST RIGHT</string>
+    <string name="puertos_banda_muerta">Dead Band (cm)</string>
+    <string name="puertos_pwm_desplazador">Shifter PWM (1-100%)</string>
+    <string name="puertos_imu_titulo">IMU TILT SENSOR (CANBUS)</string>
+    <string name="puertos_imu_sin_calibrar">Status: NOT CALIBRATED</string>
+    <string name="puertos_imu_calibrado">Status: CALIBRATED</string>
+    <string name="btn_calibrar_imu">CALIBRATE IMU</string>
+    <string name="btn_calibrando_imu">CALIBRATING...</string>
+    <string name="puertos_pitch_fmt">Pitch (Long): %1$.2f°</string>
+    <string name="puertos_roll_fmt">Roll (Trans): %1$.2f°</string>
+    <string name="puertos_montaje_horizontal">Horizontal Mount</string>
+    <string name="puertos_respuesta_imu">IMU Response (1-100)</string>
+
+    <!-- Settings tab -->
+    <string name="cfg_titulo">SYSTEM PARAMETER SETTINGS</string>
+    <string name="btn_guardar_config">SAVE SETTINGS</string>
+    <string name="cfg_tiempos_titulo">Valve Timing &amp; Delay</string>
+    <string name="cfg_tiempo_max_valvula">Max Valve Time (ms)</string>
+    <string name="cfg_pulso_minimo">Min Pulse (ms)</string>
+    <string name="cfg_incremento_retardo">Delay Increment (ms)</string>
+    <string name="cfg_filtros_titulo">Filters &amp; Moving Averages</string>
+    <string name="cfg_medias_sensor">Sensor Avg.</string>
+    <string name="cfg_medias_velocidad">Speed Avg.</string>
+    <string name="cfg_medias_rumbo">Heading Avg. (pts)</string>
+    <string name="cfg_extrapolacion_titulo">NMEA Extrapolation &amp; Axis Compensation</string>
+    <string name="cfg_extrapolacion_nmea">NMEA Extrapolation</string>
+    <string name="cfg_puntos_extrapolacion">Extrapolation Points</string>
+    <string name="cfg_operacion_titulo">Operation, Audio &amp; Safety</string>
+    <string name="cfg_plantar_dgps">Plant with DGPS / RTK</string>
+    <string name="cfg_sonido_habilitado">Sound Enabled</string>
+    <string name="cfg_can_titulo">CAN Bus (CANopen) - Baud Rate (bps)</string>
+
+    <!-- Diagnostics panel -->
+    <string name="diag_titulo">REAL-TIME DIAGNOSTICS (panelDiag)</string>
+    <string name="diag_btn_simul">SIM</string>
+    <string name="diag_lat_fmt">Lat: %1$.6f</string>
+    <string name="diag_lon_fmt">Lon: %1$.6f</string>
+    <string name="diag_huso_fmt">Zone: %1$d</string>
+    <string name="diag_alt_fmt">Alt: %1$.2f m</string>
+    <string name="diag_utm_x_fmt">UTM X: %1$.2f</string>
+    <string name="diag_utm_y_fmt">UTM Y: %1$.2f</string>
+    <string name="diag_incl_fmt">Tilt: %1$.2f°</string>
+    <string name="diag_vel_fmt">Spd: %1$.2f km/h</string>
+    <string name="diag_x_pat_fmt">Pat X: %1$.2f</string>
+    <string name="diag_y_pat_fmt">Pat Y: %1$.2f</string>
+    <string name="diag_rot_fmt">Rot: %1$.2f°</string>
+    <string name="diag_ret_fmt">Dly: %1$.3f s</string>
+    <string name="diag_x_a_fmt">A X: %1$.2f</string>
+    <string name="diag_y_a_fmt">A Y: %1$.2f</string>
+    <string name="diag_x_b_fmt">B X: %1$.2f</string>
+    <string name="diag_y_b_fmt">B Y: %1$.2f</string>
+    <string name="diag_dist_fmt">Dist: %1$.3f m</string>
+    <string name="diag_desv_fmt">Dev: %1$.1f cm</string>
+    <string name="diag_long_fmt">Long: %1$.2f°</string>
+    <string name="diag_trans_fmt">Trans: %1$.2f°</string>
+    <string name="diag_huso_default">Zone: 30</string>
+    <string name="diag_utm_x_default">UTM X: 0.00</string>
+    <string name="diag_utm_y_default">UTM Y: 0.00</string>
+    <string name="diag_incl_default">Tilt: 0.00°</string>
+    <string name="diag_vel_default">Spd: 0.00 km/h</string>
+    <string name="diag_x_pat_default">Pat X: 0.00</string>
+    <string name="diag_y_pat_default">Pat Y: 0.00</string>
+    <string name="diag_ret_default">Dly: 0.000 s</string>
+    <string name="diag_x_a_default">A X: 0.00</string>
+    <string name="diag_y_a_default">A Y: 0.00</string>
+    <string name="diag_x_b_default">B X: 0.00</string>
+    <string name="diag_y_b_default">B Y: 0.00</string>
+    <string name="diag_desv_default">Dev: 0.0 cm</string>
+
+    <!-- Point C / Selector / Keyboard dialogs -->
+    <string name="punto_c_titulo">Coordinates / Skew Angle Editor</string>
+    <string name="punto_c_punto_a_fmt">Point A: (%1$.2f, %2$.2f)</string>
+    <string name="punto_c_punto_b_fmt">Point B: (%1$.2f, %2$.2f)</string>
+    <string name="punto_c_punto_a_default">Point A: (0.00, 0.00)</string>
+    <string name="punto_c_punto_b_default">Point B: (0.00, 0.00)</string>
+    <string name="punto_c_angulo_label">Angle A-B-C (°)</string>
+    <string name="punto_c_crear_gps">Create C from GPS</string>
+    <string name="punto_c_retrasar_a">Offset Point A (m)</string>
+    <string name="punto_c_error_angulo">⚠ Angle out of valid range (45°-135° or 225°-315°)</string>
+    <string name="selector_titulo_default">Select Profile</string>
+    <string name="teclado_cancelar_upper">CANCEL</string>
+    <string name="teclado_espacio_upper">SPACE</string>
+    <string name="teclado_aceptar_upper">ACCEPT</string>
+
+    <!-- Storage, system and error dialogs -->
+    <string name="storage_permiso_titulo">Storage permissions</string>
+    <string name="storage_permiso_msg">The app needs external storage permission to save profiles, fields, and settings in the \"Plantadora\" folder.</string>
+    <string name="storage_conceder">Grant permission</string>
+    <string name="storage_denegado_titulo">Permission required</string>
+    <string name="storage_denegado_msg">Without external storage permission, it is not possible to access or save planter data.</string>
+    <string name="storage_reintentar">Retry</string>
+    <string name="storage_abrir_ajustes">Open Settings</string>
+    <string name="storage_carpeta_titulo">Storage folder</string>
+    <string name="storage_carpeta_msg">Select the external storage folder where data will be saved. A \"Plantadora\" directory will be created inside the chosen folder.</string>
+    <string name="storage_carpeta_error">Could not create the \"Plantadora\" folder in the selected location. Please choose another writable folder.</string>
+    <string name="storage_seleccionar_carpeta">Select folder</string>
+    <string name="apagar_titulo">Close Planter</string>
+    <string name="apagar_msg">Do you want to close the planter application?</string>
+    <string name="apagar_confirmar">Yes, exit</string>
+    <string name="pin_incorrecto_titulo">Incorrect PIN</string>
+    <string name="pin_incorrecto_msg">The entered PIN is not valid.</string>
+    <string name="aviso_dialog_titulo">Notice</string>
+    <string name="acerca_de_full_titulo">PLANT V2.0 AGROCONTROL</string>
+    <string name="acerca_de_msg_fmt">Precision Planter Guidance and Control System\n\n── LICENSE INFORMATION ──\n%1$s</string>
+    <string name="btn_cerrar">Close</string>
+    <string name="btn_gestionar_licencia">Manage License</string>
+    <string name="err_definir_ab">Set points A and B before starting</string>
+    <string name="err_seleccionar_trabajo_ab">Select or create a job before setting points A and B</string>
+    <string name="err_imu_sin_datos">No CANbus inclinometer data received for calibration.</string>
+
+    <!-- Licenses -->
+    <string name="lic_estado_activa">Status: ACTIVE (%1$s)\nKey: %2$s\nPLANTADORA module: %3$s\nExpires: %4$s</string>
+    <string name="lic_autorizado">AUTHORIZED</string>
+    <string name="lic_no_autorizado">NOT AUTHORIZED</string>
+    <string name="lic_estado_sin_licencia">Status: NO LICENSE\n%1$s</string>
+    <string name="lic_estado_caducada">Status: EXPIRED (%1$s)</string>
+    <string name="lic_estado_no_valida_todavia">Status: NOT YET VALID</string>
+    <string name="lic_estado_offline_excedido">Status: OFFLINE GRACE PERIOD EXCEEDED (%1$d/%2$d days)</string>
+    <string name="lic_estado_reloj_alterado">Status: CLOCK ROLLBACK DETECTED\n%1$s</string>
+    <string name="lic_estado_firma_invalida">Status: INVALID SIGNATURE\n%1$s</string>
+    <string name="lic_estado_error_hardware">Status: HARDWARE ERROR\n%1$s</string>
+    <string name="lic_hint_clave">License key (e.g. XXXX-XXXX-XXXX-XXXX)</string>
+    <string name="lic_label_clave">Activation key:</string>
+    <string name="lic_dialog_titulo">Planter License</string>
+    <string name="lic_btn_activar">Activate</string>
+    <string name="lic_btn_checkin">Sync / Check-in</string>
+    <string name="lic_err_clave_vacia">Please enter a license key.</string>
+    <string name="lic_err_sin_modulo">License activated, but it does not include the PLANTADORA module.</string>
+    <string name="lic_err_activar_default">Could not activate</string>
+    <string name="lic_err_fmt">Error: %1$s</string>
+    <string name="lic_checkin_pendiente">Check-in completed (%1$s). Pending assignment.</string>
+    <string name="lic_err_sin_conexion">No connection</string>
+    <string name="lic_err_checkin_fmt">Check-in error: %1$s</string>
 </resources>

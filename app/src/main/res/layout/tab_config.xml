@@ -25,7 +25,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="CONFIGURACIÓN DE PARÁMETROS DEL SISTEMA (CONFIGURACION_XML)"
+                android:text="@string/cfg_titulo"
                 android:textColor="#1565C0"
                 android:textSize="15sp"
                 android:textStyle="bold" />
@@ -35,7 +35,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="48dp"
                 android:backgroundTint="#1B5E20"
-                android:text="GUARDAR CONFIGURACIÓN"
+                android:text="@string/btn_guardar_config"
                 android:textColor="#FFFFFF"
                 android:textSize="14sp"
                 android:textStyle="bold"
@@ -60,7 +60,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Tiempos de Válvula y Retardo"
+                    android:text="@string/cfg_tiempos_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -82,7 +82,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Tiempo Máx. Válvula (ms)"
+                            android:text="@string/cfg_tiempo_max_valvula"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -110,7 +110,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Pulso Mínimo (ms)"
+                            android:text="@string/cfg_pulso_minimo"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -137,7 +137,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Incremento Retardo (ms)"
+                            android:text="@string/cfg_incremento_retardo"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -176,7 +176,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Filtros y Medias Móviles"
+                    android:text="@string/cfg_filtros_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -198,7 +198,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Medias Sensor"
+                            android:text="@string/cfg_medias_sensor"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -226,7 +226,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Medias Velocidad"
+                            android:text="@string/cfg_medias_velocidad"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -254,7 +254,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Medias Rumbo (ptos)"
+                            android:text="@string/cfg_medias_rumbo"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
@@ -293,7 +293,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Extrapolación NMEA y Compensación de Ejes"
+                    android:text="@string/cfg_extrapolacion_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -309,7 +309,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1.2"
-                        android:text="Extrapolación NMEA"
+                        android:text="@string/cfg_extrapolacion_nmea"
                         android:textSize="12sp" />
 
                     <LinearLayout
@@ -324,7 +324,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Puntos Extrapolación"
+                            android:text="@string/cfg_puntos_extrapolacion"
                             android:textColor="#546E7A"
                             android:textSize="10sp" />
 
@@ -363,7 +363,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Operación, Audio y Seguridad"
+                    android:text="@string/cfg_operacion_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -380,7 +380,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1.2"
                         android:checked="true"
-                        android:text="Plantar con DGPS / RTK"
+                        android:text="@string/cfg_plantar_dgps"
                         android:textSize="12sp" />
 
                     <CheckBox
@@ -389,7 +389,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1.2"
                         android:checked="true"
-                        android:text="Sonido Habilitado"
+                        android:text="@string/cfg_sonido_habilitado"
                         android:textSize="12sp" />
 
                     <Button
@@ -424,7 +424,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Bus CAN (CANopen) - Velocidad (bps)"
+                    android:text="@string/cfg_can_titulo"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
