@@ -157,7 +157,7 @@ class PanelIzquierdoView @JvmOverloads constructor(
         // Dibujar tractor centrado (como en PanelIzquierdo.cs: Location 113,93 en 310x455)
         tractorBitmap?.let { bmp ->
             val left = (w - bmp.width) / 2f
-            val top = (93f / 455f) * h
+            val top = 114f
             canvas.drawBitmap(bmp, left, top, null)
         }
     }

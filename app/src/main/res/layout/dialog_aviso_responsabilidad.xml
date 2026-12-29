@@ -129,15 +129,6 @@
                 android:layout_height="wrap_content"
                 android:layout_marginBottom="7dp"
                 android:lineSpacingExtra="2dp"
-                android:text="@string/aviso_p5"
-                android:textColor="#262A29"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="7dp"
-                android:lineSpacingExtra="2dp"
                 android:text="@string/aviso_p6"
                 android:textColor="#262A29"
                 android:textSize="14sp" />

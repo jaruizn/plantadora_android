@@ -783,9 +783,9 @@ class MainActivity : AppCompatActivity() {
 
                     viewModel.estadoHardware.collect { hw ->
                         val b = binding.includeBarraEstadoGps
-                        b.tvSensor1.text = formatIndicador("S1", hw.sensor1)
-                        b.tvSensor2.text = formatIndicador("S2", hw.sensor2)
-                        b.tvValvula.text = formatIndicador("VAL", hw.valvulaActiva)
+                        b.tvSensor1.text = formatIndicador("Sensor 1", hw.sensor1)
+                        b.tvSensor2.text = formatIndicador("Sensor 2", hw.sensor2)
+                        b.tvValvula.text = formatIndicador("Valvula 1", hw.valvulaActiva)
 
                         b.tvDesplazadorIzq.setTextColor(if (hw.desplazadorIzq) colorOn else colorFlechaOff)
                         b.tvDesplazadorDer.setTextColor(if (hw.desplazadorDer) colorOn else colorFlechaOff)
@@ -1082,9 +1082,9 @@ class MainActivity : AppCompatActivity() {
         b.tvFixQuality.text = textoFix
         b.tvFixQuality.setBackgroundColor(colorFix)
 
-        b.tvVelocidad.text = "%.1f km/h".format(cinema.velocidad)
-        b.tvRumbo.text = "RU: %.0f°".format(cinema.rumbo)
-        b.tvInclinacion.text = "INCL: %.1f°".format(cinema.inclGrados)
+        b.tvVelocidad.text = "VELOCIDAD: %.1f km/h".format(cinema.velocidad)
+        b.tvRumbo.text = "RUMBO: %.0f°".format(cinema.rumbo)
+        b.tvInclinacion.text = "INCLINACIÓN: %.1f°".format(cinema.inclGrados)
     }
 
     private fun actualizarPanelDiagnostico(cinema: EstadoCinematico) {
