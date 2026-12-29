@@ -7,6 +7,11 @@ data class GgaData(
     val longitud: Double,
     val altitud: Double,
     val fixQuality: FixQuality,
+    val timeMs: Int = 0,
+    val sats: Int = 0,
+    val hdop: Double = 0.0,
+    val age: Double = 0.0,
+    val undulation: Double = 0.0,
     val timestampMs: Long = System.currentTimeMillis()
 )
 
@@ -21,21 +26,34 @@ data class TramaRMC(
     val longitud: Double,
     val velocidadKm: Double,
     val rumbo: Double,
+    val timeMs: Int = 0,
     val utcMillis: Long? = null
 ) : NmeaTrama()
 
 // ── DTO de estado cinemático (publicado por StateFlow) ────────────────────────
 
 data class EstadoCinematico(
+    /** Coordenada Este UTM del punto de plantado (tras aplicar desplazamiento XYZ + inclinómetro) */
     val utmX: Double = 0.0,
+    /** Coordenada Norte UTM del punto de plantado (tras aplicar desplazamiento XYZ + inclinómetro) */
     val utmY: Double = 0.0,
     val huso: Int = 0,
     val latitud: Double = 0.0,
     val longitud: Double = 0.0,
+    /** Altitud del punto de plantado (m) */
     val altitud: Double = 0.0,
+    /** Coordenadas UTM crudas de la antena GPS */
+    val xGps: Double = 0.0,
+    val yGps: Double = 0.0,
+    val zGps: Double = 0.0,
     val velocidad: Double = 0.0,
     val rumbo: Double = 0.0,
     val fixQuality: FixQuality = FixQuality.INVALIDO,
+    val sats: Int = 0,
+    val age: Double = 0.0,
+    val roll: Double = 0.0,
+    val pitch: Double = 0.0,
+    val imuCalibrated: Boolean = false,
     val inclinacion: Double = 1.0,
     val inclGrados: Double = 0.0,
     val inclinacionLongitudinal: Double = 0.0,
@@ -53,6 +71,8 @@ data class EstadoPlantado(
     val enHisteresis: Boolean = false,
     val xLocal: Double = 0.0,
     val yLocal: Double = 0.0,
+    val xComp: Double = 0.0,
+    val yComp: Double = 0.0,
     val retardoAplicado: Double = 0.0
 )
 
@@ -67,7 +87,9 @@ data class EstadoHardware(
     val puertoControlAbierto: Boolean = false,
     val puertoGpsAbierto: Boolean = false,
     val controladorCanDetectado: Boolean = false,
-    val controladorCanConfigurado: Boolean = false
+    val controladorCanConfigurado: Boolean = false,
+    val imuDetectado: Boolean = false,
+    val imuCalibrado: Boolean = false
 )
 
 enum class AxPullMode(val code: Int) {

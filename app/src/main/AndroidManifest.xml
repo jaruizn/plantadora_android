@@ -50,5 +50,9 @@
                 android:name="android.hardware.usb.action.USB_DEVICE_ATTACHED"
                 android:resource="@xml/usb_device_filter" />
         </activity>
+
+        <service
+            android:name=".data.hardware.GpsRepository"
+            android:exported="false" />
     </application>
 </manifest>

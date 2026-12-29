@@ -121,7 +121,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Geometría de la Máquina"
+                    android:text="Punto de Plantado: Desplazamiento XYZ respecto a la antena GPS (m)"
                     android:textColor="#37474F"
                     android:textSize="13sp"
                     android:textStyle="bold" />
@@ -131,11 +131,11 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal">
 
-                    <!-- Retraso A -->
+                    <!-- Desplazamiento X -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginEnd="8dp"
+                        android:layout_marginEnd="6dp"
                         android:layout_weight="1"
                         android:background="#FAFAFA"
                         android:orientation="vertical"
@@ -144,36 +144,27 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="RETRASO 'A' (Antena-Caída, m)"
+                            android:text="DESPLAZAMIENTO X (+ derecha, m)"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
                         <EditText
-                            android:id="@+id/etDistanciaAntenaCaida"
+                            android:id="@+id/etDesplazamientoX"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:focusable="false"
-                            android:inputType="numberDecimal"
+                            android:inputType="numberDecimal|numberSigned"
                             android:text="0.0"
                             android:textColor="#212121"
                             android:textSize="16sp"
                             android:textStyle="bold" />
-
-                        <ImageView
-                            android:id="@+id/imgTractorRetraso"
-                            android:layout_width="match_parent"
-                            android:layout_height="90dp"
-                            android:layout_marginTop="6dp"
-                            android:contentDescription="Retraso Antena"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/img_tractor_retraso" />
                     </LinearLayout>
 
-                    <!-- Altura B -->
+                    <!-- Desplazamiento Y -->
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
+                        android:layout_marginHorizontal="6dp"
                         android:layout_weight="1"
                         android:background="#FAFAFA"
                         android:orientation="vertical"
@@ -182,29 +173,49 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="ALTURA 'B' (Altura Antena, m)"
+                            android:text="DESPLAZAMIENTO Y (+ delante, m)"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
                         <EditText
-                            android:id="@+id/etAlturaAntena"
+                            android:id="@+id/etDesplazamientoY"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:focusable="false"
-                            android:inputType="numberDecimal"
+                            android:inputType="numberDecimal|numberSigned"
                             android:text="0.0"
                             android:textColor="#212121"
                             android:textSize="16sp"
                             android:textStyle="bold" />
+                    </LinearLayout>
 
-                        <ImageView
-                            android:id="@+id/imgTractorAltura"
+                    <!-- Desplazamiento Z -->
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="#FAFAFA"
+                        android:orientation="vertical"
+                        android:padding="8dp">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="DESPLAZAMIENTO Z (+ arriba, m)"
+                            android:textColor="#546E7A"
+                            android:textSize="11sp" />
+
+                        <EditText
+                            android:id="@+id/etDesplazamientoZ"
                             android:layout_width="match_parent"
-                            android:layout_height="90dp"
-                            android:layout_marginTop="6dp"
-                            android:contentDescription="Altura Antena"
-                            android:scaleType="fitCenter"
-                            android:src="@drawable/img_tractor_altura" />
+                            android:layout_height="wrap_content"
+                            android:focusable="false"
+                            android:inputType="numberDecimal|numberSigned"
+                            android:text="0.0"
+                            android:textColor="#212121"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
                 </LinearLayout>

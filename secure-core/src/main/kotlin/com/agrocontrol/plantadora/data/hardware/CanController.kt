@@ -17,7 +17,7 @@ object CanController : CanControllerApi {
 
     private const val TAG = "CanController"
     private const val DEFAULT_INTERFACE = "can0"
-    const val DEFAULT_BAUD_RATE = 250_000
+    const val DEFAULT_BAUD_RATE = 500_000
 
     private val running = AtomicBoolean(false)
     private val sendLock = Any()
@@ -86,6 +86,9 @@ object CanController : CanControllerApi {
 
     private fun startReadLoop(can: android_socketcan, openedFd: Int) {
         val thread = Thread({
+            runCatching {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO)
+            }
             while (running.get() && fd == openedFd) {
                 val ret = try {
                     can.socketcanRead(openedFd)
@@ -125,16 +128,17 @@ object CanController : CanControllerApi {
     /**
      * Envía una trama CAN estándar (11-bit si [address] <= 0x7FF) o extendida (29-bit si > 0x7FF).
      */
-    fun send(address: Int, data: UByteArray): Boolean {
+    fun send(address: Int, data: UByteArray): Boolean = sendBytes(address, data.toByteArray())
+
+    override fun sendBytes(address: Int, data: ByteArray): Boolean {
         val can = socketCan ?: return false
         val currentFd = fd
         if (!running.get() || currentFd < 0) return false
 
         val eff = if (address > 0x7FF) 1L else 0L
-        val payload = data.toByteArray()
         return synchronized(sendLock) {
             try {
-                can.socketcanWriteByte(currentFd, address.toLong(), eff, 0L, payload.size, payload) >= 0
+                can.socketcanWriteByte(currentFd, address.toLong(), eff, 0L, data.size, data) >= 0
             } catch (t: Throwable) {
                 Log.e(TAG, "Error enviando trama CAN 0x${address.toString(16)}", t)
                 false
@@ -161,6 +165,7 @@ object CanController : CanControllerApi {
 
     private fun setCanBaudRate(context: Context, interfaceName: String, baudRate: Int) {
         val extraKey = "baudrate_$interfaceName"
+        Log.i(TAG, "Enviando broadcast com.xcheng.can.SETBAUDRATE ($extraKey=$baudRate, baudrate=$baudRate)")
         val intentCanX = Intent("com.xcheng.can.SETBAUDRATE").apply {
             putExtra(extraKey, baudRate)
             addFlags(Intent.FLAG_ACTIVITY_PREVIOUS_IS_TOP)

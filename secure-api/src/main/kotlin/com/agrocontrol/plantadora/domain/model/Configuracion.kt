@@ -3,27 +3,19 @@ package com.agrocontrol.plantadora.domain.model
 import kotlinx.serialization.Serializable
 
 /**
- * Configuración global del sistema: puertos, filtros, calibración y parámetros de ingeniería.
- * Portado desde Configuracion.cs. Clase de datos pura.
- *
- * En Android los puertos COM de Windows (COM1, COM2…) se identifican como
- * nombres de dispositivo USB (/dev/ttyUSB0, etc.) o como índices del driver
- * usb-serial-for-android. El campo [puertoGps] etc. almacenará el identificador
- * de dispositivo USB o el nombre de nodo TTY según el hardware objetivo.
+ * Configuración global del sistema: comunicaciones, filtros, calibración IMU y parámetros de ingeniería.
  */
 @Serializable
 data class Configuracion(
 
     // ── Comunicaciones ────────────────────────────────────────────────────────
-    var puertoGps: String = "",
-    var velocidadGps: Int = 9600,
+    var gpsBaudRate: Int = 38400,
     var puertoControl: String = "",
     var puertoDesplazador: String = "",
-    var puertoInclinometro: String = "",
 
     // ── Bus CAN / Controlador AX021911 ────────────────────────────────────────
     var canInterface: String = "can0",
-    var canBaudRate: Int = 250_000,
+    var canBaudRate: Int = 500_000,
     var canNodeId: Int = 0x7F,
     /** Modo eléctrico entradas digitales AX021911: 0=Sin pull, 1=Pull-up 22kΩ, 2=Pull-down 22kΩ */
     var entradasPullMode: Int = 2,
@@ -35,10 +27,8 @@ data class Configuracion(
     var medidasVelocidad: Int = 20,
     /** Número de muestras para la media móvil de tiempo de sensor */
     var medidasSensor: Int = 4,
-    /** Número de muestras para la media móvil del inclinómetro */
-    var medidasInclinacion: Int = 10,
-    /** 1 = compensación de pendiente activa; 0 = inclinación fijada a 1 (plano) */
-    var controlPendiente: Int = 1,
+    /** Número de puntos guardados en AngleBuffer para el cálculo del rumbo */
+    var medidasRumbo: Int = 20,
 
     // ── Tiempos y seguridad de electroválvulas ────────────────────────────────
     /** Tiempo máximo en ms que puede estar activa la válvula antes de forzar apagado */
@@ -48,21 +38,24 @@ data class Configuracion(
     /** Incremento de retardo en ms para compensar variaciones mecánicas */
     var incrementoRetardo: Int = 0,
 
-    // ── Calibración del inclinómetro ──────────────────────────────────────────
+    // ── Inclinómetro IMU por CANbus (WIT) ─────────────────────────────────────
     var inclinometro: Boolean = false,
-    var longitudinalCero: Float = 0f,
-    var transversalCero: Float = 0f,
-    var longitudinalHabilitado: Boolean = false,
-    var transversalHabilitado: Boolean = false,
-    var invertirLongitudinal: Boolean = false,
-    var invertirTransversal: Boolean = false,
+    var witPositionHorizontal: Boolean = true,
+    /** Orientación de montaje del sensor (0=0°, 1=90°, 2=180°, 3=270°) */
+    var imuPosition: Int = 0,
+    /** Rapidez de reacción del filtro Kalman (1..100) */
+    var imuResponsiveness: Int = 50,
+    var imuCalibStatus: IMUCalibStatus = IMUCalibStatus.UNCALIB,
+    var imuCalibrationProfile: IMUCalibrationProfile = IMUCalibrationProfile(),
 
     // ── Desplazador lateral hidráulico ────────────────────────────────────────
     var desplazador: Boolean = false,
     /** Banda muerta en cm: por debajo de este desvío no se activa el desplazador */
     var bandaMuerta: Double = 5.0,
-    /** Número de pulsos de 10 ms activos por cada 10 ciclos (modulación PWM por software) */
+    /** Valor heredado (1..10) equivalente a 10..100% para compatibilidad con JSON previos */
     var pulsosDesplazador: Int = 5,
+    /** Ciclo de trabajo PWM hardware en el controlador AX021911 (1..100%; -1 = usar pulsosDesplazador*10) */
+    var pwmDesplazador: Int = -1,
 
     // ── Sistema y guiado ──────────────────────────────────────────────────────
     /** Solo disparar plantado si el fix GPS es DGPS o RTK */
@@ -80,4 +73,7 @@ data class Configuracion(
     var patronActivo: String = "",
     var campoActivo: String = "",
     var plantadoraActiva: String = ""
-)
+) {
+    fun dutyPwmDesplazador(): Int =
+        if (pwmDesplazador in 1..100) pwmDesplazador else (pulsosDesplazador.coerceIn(1, 10) * 10)
+}

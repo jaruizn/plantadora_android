@@ -5,6 +5,7 @@ add_library(
     plantadora
     SHARED
     native-security.cpp
+    SerialPort.c
 )
 
 find_library(log-lib log)

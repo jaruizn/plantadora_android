@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Logo AGC en coordenadas normalizadas (0..100), centrado en la zona segura de 108x108 -->
+    <group
+        android:scaleX="0.62"
+        android:scaleY="0.62"
+        android:translateX="21.5"
+        android:translateY="20.5">
+
+        <!-- 1. Sol / cúpula superior del logo AGC (radio 36, centrado en 50,46) -->
+        <path
+            android:fillColor="#054C45"
+            android:pathData="M14,46 A36,36 0 1,0 86,46 A36,36 0 1,0 14,46 Z" />
+
+        <!-- Recorte blanco inferior izquierdo bajo el sol (centro -14,148, r=116.5) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-130.5,148 A116.5,116.5 0 1,0 102.5,148 A116.5,116.5 0 1,0 -130.5,148 Z" />
+
+        <!-- 2. Bandas izquierdas (recortadas al círculo exterior del campo: radio 48, centro 50,46) -->
+        <group>
+            <clip-path android:pathData="M2,46 A48,48 0 1,0 98,46 A48,48 0 1,0 2,46 Z" />
+
+            <!-- Banda izquierda superior (L1: r=103.0..111.0 desde -14,148) -->
+            <path
+                android:fillColor="@android:color/transparent"
+                android:pathData="M-121,148 A107,107 0 1,0 93,148 A107,107 0 1,0 -121,148 Z"
+                android:strokeWidth="8.0"
+                android:strokeColor="#054C45" />
+
+            <!-- Banda izquierda media (L2: r=90.0..98.0 desde -14,148) -->
+            <path
+                android:fillColor="@android:color/transparent"
+                android:pathData="M-108,148 A94,94 0 1,0 80,148 A94,94 0 1,0 -108,148 Z"
+                android:strokeWidth="8.0"
+                android:strokeColor="#054C45" />
+
+            <!-- Cuña izquierda inferior (L3: r=0..85.0 desde -14,148) -->
+            <path
+                android:fillColor="#054C45"
+                android:pathData="M-99,148 A85,85 0 1,0 71,148 A85,85 0 1,0 -99,148 Z" />
+        </group>
+
+        <!-- 3. Recorte blanco principal diagonal (separa sol y bandas izquierdas de las bandas principales) -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-20,152 A122,122 0 1,0 224,152 A122,122 0 1,0 -20,152 Z" />
+
+        <!-- 4. Bandas ascendentes principales (recortadas al círculo exterior del campo: radio 48, centro 50,46) -->
+        <group>
+            <clip-path android:pathData="M2,46 A48,48 0 1,0 98,46 A48,48 0 1,0 2,46 Z" />
+
+            <!-- Banda principal superior (R1: r=106.4..115.4 desde 102,152) -->
+            <path
+                android:fillColor="@android:color/transparent"
+                android:pathData="M-8.9,152 A110.9,110.9 0 1,0 212.9,152 A110.9,110.9 0 1,0 -8.9,152 Z"
+                android:strokeWidth="9.0"
+                android:strokeColor="#054C45" />
+
+            <!-- Banda principal media (R2: r=92.4..101.4 desde 102,152) -->
+            <path
+                android:fillColor="@android:color/transparent"
+                android:pathData="M5.1,152 A96.9,96.9 0 1,0 198.9,152 A96.9,96.9 0 1,0 5.1,152 Z"
+                android:strokeWidth="9.0"
+                android:strokeColor="#054C45" />
+
+            <!-- Cuña inferior (R3: r=0..87.4 desde 102,152) -->
+            <path
+                android:fillColor="#054C45"
+                android:pathData="M14.6,152 A87.4,87.4 0 1,0 189.4,152 A87.4,87.4 0 1,0 14.6,152 Z" />
+        </group>
+    </group>
+
+    <!-- 5. Planta roja con recorte circular blanco ABAJO A LA DERECHA (centro 71.5, 69.5) -->
+    <group
+        android:translateX="71.5"
+        android:translateY="69.5">
+
+        <!-- Recorte circular blanco -->
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M-11.8,0 A11.8,11.8 0 1,0 11.8,0 A11.8,11.8 0 1,0 -11.8,0 Z" />
+
+        <!-- Planta roja (brote de dos hojas) -->
+        <group
+            android:scaleX="0.82"
+            android:scaleY="0.82">
+            <!-- Tallo -->
+            <path
+                android:pathData="M0,9.2 L0,0.4"
+                android:strokeWidth="2.8"
+                android:strokeColor="#DF291D"
+                android:strokeLineCap="round" />
+
+            <!-- Hoja izquierda -->
+            <path
+                android:fillColor="#DF291D"
+                android:pathData="M-0.7,3.0 C-6.4,3.0 -9.6,-0.9 -9.3,-5.7 C-4.1,-5.9 -0.9,-2.4 -0.7,1.9 Z" />
+
+            <!-- Hoja derecha -->
+            <path
+                android:fillColor="#DF291D"
+                android:pathData="M0.7,1.2 C0.9,-3.4 4.1,-7.6 9.3,-7.8 C9.6,-2.5 6.4,1.2 0.7,1.2 Z" />
+        </group>
+    </group>
+</vector>

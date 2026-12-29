@@ -1,12 +1,19 @@
 package com.agrocontrol.plantadora.ui.dialogs
 
 import android.app.AlertDialog
+import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import android.view.Window
 import android.widget.*
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import com.agrocontrol.plantadora.PlantadoraApp
+import com.agrocontrol.plantadora.databinding.DialogAvisoResponsabilidadBinding
 import com.agrocontrol.plantadora.databinding.DialogPuntoCBinding
 import com.agrocontrol.plantadora.databinding.DialogSelectorPerfilesBinding
 import com.agrocontrol.plantadora.databinding.DialogTecladoAlfanumericoBinding
@@ -324,6 +331,30 @@ object DialogsManager {
         dialog.show()
     }
 
+    fun obtenerResumenLicencia(context: Context): String {
+        val lm = LicenseManager.getInstance(context)
+        val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+        return when (val status = lm.checkLicenseStatus()) {
+            is LicenseStatusResult.Valid -> {
+                val p = status.payload
+                val exp = dateFmt.format(Date(p.expiresAt * 1000L))
+                val auth = lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)
+                "Estado: ACTIVA (${p.customerName})\n" +
+                    "Clave: ${p.licenseKey}\n" +
+                    "Módulo PLANTADORA: ${if (auth) "AUTORIZADO" else "NO AUTORIZADO"}\n" +
+                    "Caduca: $exp"
+            }
+            is LicenseStatusResult.NotActivated -> "Estado: SIN LICENCIA\n${status.reason}"
+            is LicenseStatusResult.Expired -> "Estado: CADUCADA (${dateFmt.format(Date(status.expirationDate * 1000L))})"
+            is LicenseStatusResult.NotYetValid -> "Estado: NO VÁLIDA TODAVÍA"
+            is LicenseStatusResult.OfflineGracePeriodExceeded ->
+                "Estado: PERIODO OFFLINE EXCEDIDO (${status.daysOffline}/${status.maxDays} días)"
+            is LicenseStatusResult.ClockRollbackDetected -> "Estado: RELOJ ALTERADO\n${status.detail}"
+            is LicenseStatusResult.InvalidSignature -> "Estado: FIRMA INVÁLIDA\n${status.reason}"
+            is LicenseStatusResult.HardwareMismatch -> "Estado: ERROR HARDWARE\n${status.reason}"
+        }
+    }
+
     fun mostrarDialogoLicencia(
         context: Context,
         scope: CoroutineScope,
@@ -331,7 +362,6 @@ object DialogsManager {
         onLicenciaValida: () -> Unit = {}
     ) {
         val lm = LicenseManager.getInstance(context)
-        val dateFmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
 
         val root = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
@@ -341,14 +371,6 @@ object DialogsManager {
         val tvEstado = TextView(context).apply {
             textSize = 14f
             setPadding(0, 0, 0, 12)
-        }
-        val tvHwInfo = TextView(context).apply {
-            textSize = 12f
-            setTextColor(Color.DKGRAY)
-            setPadding(0, 0, 0, 12)
-            text = "Keystore: ${lm.getKeystoreDescription()}\n" +
-                "Host ID: ${lm.getHardwareHostId()}\n" +
-                "Fingerprint: ${lm.getDeviceFingerprint().take(16)}..."
         }
         val etClave = EditText(context).apply {
             hint = "Clave de licencia (ej. XXXX-XXXX-XXXX-XXXX)"
@@ -361,33 +383,12 @@ object DialogsManager {
         }
 
         fun refrescarEstado() {
-            val status = lm.checkLicenseStatus()
-            tvEstado.text = when (status) {
-                is LicenseStatusResult.Valid -> {
-                    val p = status.payload
-                    val exp = dateFmt.format(Date(p.expiresAt * 1000L))
-                    val auth = lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)
-                    "Estado: ACTIVA (${p.customerName})\n" +
-                        "Clave: ${p.licenseKey}\n" +
-                        "Módulos: ${p.allowedModules.joinToString(", ")}\n" +
-                        "Módulo PLANTADORA: ${if (auth) "AUTORIZADO" else "NO AUTORIZADO"}\n" +
-                        "Caduca: $exp"
-                }
-                is LicenseStatusResult.NotActivated -> "Estado: SIN LICENCIA\n${status.reason}"
-                is LicenseStatusResult.Expired -> "Estado: CADUCADA (${dateFmt.format(Date(status.expirationDate * 1000L))})"
-                is LicenseStatusResult.NotYetValid -> "Estado: NO VÁLIDA TODAVÍA"
-                is LicenseStatusResult.OfflineGracePeriodExceeded ->
-                    "Estado: PERIODO OFFLINE EXCEDIDO (${status.daysOffline}/${status.maxDays} días)"
-                is LicenseStatusResult.ClockRollbackDetected -> "Estado: RELOJ ALTERADO\n${status.detail}"
-                is LicenseStatusResult.InvalidSignature -> "Estado: FIRMA INVÁLIDA\n${status.reason}"
-                is LicenseStatusResult.HardwareMismatch -> "Estado: ERROR HARDWARE\n${status.reason}"
-            }
+            tvEstado.text = obtenerResumenLicencia(context)
         }
 
         refrescarEstado()
 
         root.addView(tvEstado)
-        root.addView(tvHwInfo)
         root.addView(TextView(context).apply { text = "Clave de activación:"; textSize = 12f })
         root.addView(etClave)
         root.addView(tvProgreso)
@@ -449,5 +450,41 @@ object DialogsManager {
                 }
             }
         }
+    }
+
+    /**
+     * Muestra la pantalla de aviso de responsabilidad a pantalla completa al arrancar la app.
+     */
+    fun mostrarAvisoResponsabilidad(
+        context: Context,
+        onAceptar: () -> Unit,
+        onRechazar: () -> Unit
+    ): Dialog {
+        val binding = DialogAvisoResponsabilidadBinding.inflate(LayoutInflater.from(context))
+        val dialog = Dialog(context, android.R.style.Theme_Material_Light_NoActionBar_Fullscreen)
+        dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
+        dialog.setContentView(binding.root)
+        dialog.setCancelable(false)
+        dialog.setCanceledOnTouchOutside(false)
+
+        binding.btnAvisoAceptar.setOnClickListener {
+            dialog.dismiss()
+            onAceptar()
+        }
+        binding.btnAvisoRechazar.setOnClickListener {
+            dialog.dismiss()
+            onRechazar()
+        }
+
+        dialog.show()
+        dialog.window?.let { window ->
+            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            WindowCompat.getInsetsController(window, window.decorView).apply {
+                hide(WindowInsetsCompat.Type.systemBars())
+                systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            }
+        }
+        return dialog
     }
 }

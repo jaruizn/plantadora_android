@@ -5,6 +5,7 @@ import android.graphics.*
 import android.util.AttributeSet
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import com.agrocontrol.plantadora.R
 import com.agrocontrol.plantadora.domain.model.*
 import kotlin.math.roundToInt
 
@@ -40,11 +41,20 @@ class PanelIzquierdoView @JvmOverloads constructor(
 
     private var renderThread: Thread? = null
     private var corriendo = false
+    private val tractorBitmap: Bitmap? by lazy {
+        BitmapFactory.decodeResource(resources, R.drawable.tractor)
+    }
 
     // Estado actualizable desde el hilo de UI
     @Volatile private var puntosCache: List<Punto> = emptyList()
     @Volatile private var matrixCache: Matrix2D = Matrix2D()
     @Volatile private var pendienteRedibujo = false
+
+    // Buffers reutilizables para evitar asignaciones en cada frame
+    private val brazoH = DoubleArray(4)
+    private val brazoV = DoubleArray(4)
+    private val brazoHt = DoubleArray(4)
+    private val brazoVt = DoubleArray(4)
 
     // Configuración visual
     var zoom: Int = 32
@@ -59,6 +69,7 @@ class PanelIzquierdoView @JvmOverloads constructor(
 
     override fun surfaceCreated(holder: SurfaceHolder) {
         corriendo = true
+        pendienteRedibujo = true
         renderThread = Thread({ bucleRender() }, "PanelIzqRender").also { it.start() }
     }
 
@@ -75,26 +86,29 @@ class PanelIzquierdoView @JvmOverloads constructor(
     // ── Hilo de renderizado ───────────────────────────────────────────────────
 
     private fun bucleRender() {
+        runCatching {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        }
         while (corriendo) {
-            if (!pendienteRedibujo) {
-                Thread.sleep(20)  // ~50 Hz máximo, pero solo redibuja si hay datos nuevos
+            if (!pendienteRedibujo || !holder.surface.isValid) {
+                Thread.sleep(50)  // ~20 Hz máximo, solo redibuja si hay datos nuevos
                 continue
             }
             val canvas = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    holder.lockHardwareCanvas()
-                } else {
-                    holder.lockCanvas()
-                }
-            } catch (e: Exception) {
                 holder.lockCanvas()
-            } ?: continue
-            try {
-                dibujar(canvas)
-                pendienteRedibujo = false
-            } finally {
-                holder.unlockCanvasAndPost(canvas)
+            } catch (_: Exception) {
+                null
+            } ?: run {
+                Thread.sleep(50)
+                continue
             }
+            try {
+                pendienteRedibujo = false
+                dibujar(canvas)
+            } finally {
+                runCatching { holder.unlockCanvasAndPost(canvas) }
+            }
+            Thread.sleep(50)
         }
     }
 
@@ -114,16 +128,10 @@ class PanelIzquierdoView @JvmOverloads constructor(
         // Dibujar malla de puntos de plantación
         for (punto in puntos) {
             // Extremos de la cruz en coordenadas locales del patrón
-            val brazoH = DoubleArray(4).apply {
-                this[0] = punto.x - TAMANIO_CRUZ; this[1] = punto.y
-                this[2] = punto.x + TAMANIO_CRUZ; this[3] = punto.y
-            }
-            val brazoV = DoubleArray(4).apply {
-                this[0] = punto.x; this[1] = punto.y - TAMANIO_CRUZ
-                this[2] = punto.x; this[3] = punto.y + TAMANIO_CRUZ
-            }
-            val brazoHt = DoubleArray(4)
-            val brazoVt = DoubleArray(4)
+            brazoH[0] = punto.x - TAMANIO_CRUZ; brazoH[1] = punto.y
+            brazoH[2] = punto.x + TAMANIO_CRUZ; brazoH[3] = punto.y
+            brazoV[0] = punto.x; brazoV[1] = punto.y - TAMANIO_CRUZ
+            brazoV[2] = punto.x; brazoV[3] = punto.y + TAMANIO_CRUZ
             matrix.transform(brazoH, brazoHt, 2)
             matrix.transform(brazoV, brazoVt, 2)
 
@@ -144,6 +152,13 @@ class PanelIzquierdoView @JvmOverloads constructor(
                 localToScreenX(brazoVt[2].toFloat(), w), localToScreenY(brazoVt[3].toFloat(), h),
                 paint
             )
+        }
+
+        // Dibujar tractor centrado (como en PanelIzquierdo.cs: Location 113,93 en 310x455)
+        tractorBitmap?.let { bmp ->
+            val left = (w - bmp.width) / 2f
+            val top = (93f / 455f) * h
+            canvas.drawBitmap(bmp, left, top, null)
         }
     }
 

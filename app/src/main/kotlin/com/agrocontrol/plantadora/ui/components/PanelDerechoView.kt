@@ -46,6 +46,9 @@ class PanelDerechoView @JvmOverloads constructor(
         private val PAINT_CIRCULO_OBJETIVO = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.GREEN; style = Paint.Style.STROKE; strokeWidth = 5f
         }
+        private val PAINT_PUNTO_PLANTADO = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.RED; style = Paint.Style.FILL
+        }
         private val PAINT_DISTANCIA = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK; textSize = 36f; typeface = Typeface.DEFAULT_BOLD
         }
@@ -55,9 +58,14 @@ class PanelDerechoView @JvmOverloads constructor(
     private var corriendo = false
 
     @Volatile private var puntosCache: List<Punto> = emptyList()
+    @Volatile private var puntosPlantadosCache: List<Punto> = emptyList()
     @Volatile private var estadoPlantadoCache = EstadoPlantado()
     @Volatile private var matrixCache: Matrix2D = Matrix2D()
     @Volatile private var pendienteRedibujo = false
+    private var lastDistUpdateMs = 0L
+    private var distTextoCache = "0.00 m"
+    private val srcPt = DoubleArray(2)
+    private val dstPt = DoubleArray(2)
 
     init {
         holder.addCallback(this)
@@ -83,23 +91,29 @@ class PanelDerechoView @JvmOverloads constructor(
     // ── Hilo de renderizado ───────────────────────────────────────────────────
 
     private fun bucleRender() {
+        runCatching {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND)
+        }
         while (corriendo) {
-            if (!pendienteRedibujo) { Thread.sleep(20); continue }
-            val canvas = try {
-                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                    holder.lockHardwareCanvas()
-                } else {
-                    holder.lockCanvas()
-                }
-            } catch (e: Exception) {
-                holder.lockCanvas()
-            } ?: continue
-            try {
-                dibujar(canvas)
-                pendienteRedibujo = false
-            } finally {
-                holder.unlockCanvasAndPost(canvas)
+            if (!pendienteRedibujo || !holder.surface.isValid) {
+                Thread.sleep(50)  // ~20 Hz máximo
+                continue
             }
+            val canvas = try {
+                holder.lockCanvas()
+            } catch (_: Exception) {
+                null
+            } ?: run {
+                Thread.sleep(50)
+                continue
+            }
+            try {
+                pendienteRedibujo = false
+                dibujar(canvas)
+            } finally {
+                runCatching { holder.unlockCanvasAndPost(canvas) }
+            }
+            Thread.sleep(50)
         }
     }
 
@@ -117,10 +131,21 @@ class PanelDerechoView @JvmOverloads constructor(
         canvas.drawCircle(cx, cy, 30f, PAINT_CIRCULO_CRUCETA)
 
         // ── Puntos de plantación de la malla ──────────────────────────────────
+        val matrix = matrixCache
+        var distMinPunto = Double.MAX_VALUE
         for (punto in puntosCache) {
-            // Transformar a píxeles desde coordenadas locales del patrón
-            val screenX = localToScreenX(punto.x.toFloat(), cx)
-            val screenY = localToScreenY(punto.y.toFloat(), cy)
+            srcPt[0] = punto.x
+            srcPt[1] = punto.y
+            matrix.transform(srcPt, dstPt, 1)
+
+            val distPunto = kotlin.math.hypot(dstPt[0], dstPt[1])
+            if (distPunto < distMinPunto) {
+                distMinPunto = distPunto
+            }
+
+            // Transformar a píxeles desde coordenadas locales centradas en el tractor
+            val screenX = localToScreenX(dstPt[0].toFloat(), cx)
+            val screenY = localToScreenY(dstPt[1].toFloat(), cy)
 
             if (screenX < -50 || screenX > w + 50 || screenY < -50 || screenY > h + 50) continue
 
@@ -142,10 +167,25 @@ class PanelDerechoView @JvmOverloads constructor(
             canvas.drawCircle(screenX, screenY, RADIO_CIRCULO_PX, PAINT_CIRCULO_OBJETIVO)
         }
 
-        // ── Distancia al objetivo (esquina inferior derecha) ──────────────────
-        val estado = estadoPlantadoCache
-        val distTexto = "%.2f m".format(estado.distanciaAlObjetivo)
-        canvas.drawText(distTexto, w - 120f, cy - 20f, PAINT_DISTANCIA)
+        // ── Puntos ya plantados (círculos rojos sobre las coordenadas plantadas) ─
+        for (plantado in puntosPlantadosCache) {
+            srcPt[0] = plantado.x
+            srcPt[1] = plantado.y
+            matrix.transform(srcPt, dstPt, 1)
+            val px = localToScreenX(dstPt[0].toFloat(), cx)
+            val py = localToScreenY(dstPt[1].toFloat(), cy)
+            if (px < -50 || px > w + 50 || py < -50 || py > h + 50) continue
+            canvas.drawCircle(px, py, 7f, PAINT_PUNTO_PLANTADO)
+        }
+
+        // ── Distancia al punto más cercano (actualizada ~4 Hz para legibilidad) ──
+        val now = System.currentTimeMillis()
+        if (now - lastDistUpdateMs >= 250L) {
+            val distMostrar = if (distMinPunto < Double.MAX_VALUE) distMinPunto else 0.0
+            distTextoCache = "%.2f m".format(distMostrar)
+            lastDistUpdateMs = now
+        }
+        canvas.drawText(distTextoCache, w - 120f, cy - 20f, PAINT_DISTANCIA)
     }
 
     private fun localToScreenX(x: Float, cx: Float): Float = x * ZOOM_FIJO + cx
@@ -153,8 +193,14 @@ class PanelDerechoView @JvmOverloads constructor(
 
     // ── API pública ───────────────────────────────────────────────────────────
 
-    fun actualizarDatos(puntos: List<Punto>, estado: EstadoPlantado, matrix: Matrix2D) {
+    fun actualizarDatos(
+        puntos: List<Punto>,
+        estado: EstadoPlantado,
+        matrix: Matrix2D,
+        puntosPlantados: List<Punto> = emptyList()
+    ) {
         puntosCache         = puntos
+        puntosPlantadosCache = puntosPlantados
         estadoPlantadoCache = estado
         matrixCache         = Matrix2D(matrix)
         pendienteRedibujo   = true

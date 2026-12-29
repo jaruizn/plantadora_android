@@ -64,20 +64,22 @@
         android:id="@+id/tvSensor1"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
-        android:text="S1: OFF"
-        android:textColor="#90A4AE"
-        android:textSize="11sp"
+        android:layout_marginEnd="8dp"
+        android:gravity="center_vertical"
+        android:text="S1 ●"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvSensor2"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
-        android:text="S2: OFF"
-        android:textColor="#90A4AE"
-        android:textSize="11sp"
+        android:layout_marginEnd="8dp"
+        android:gravity="center_vertical"
+        android:text="S2 ●"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <!-- Válvula de plantado VAL -->
@@ -85,31 +87,32 @@
         android:id="@+id/tvValvula"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginEnd="8dp"
-        android:text="VAL: OFF"
-        android:textColor="#90A4AE"
-        android:textSize="11sp"
+        android:layout_marginEnd="10dp"
+        android:gravity="center_vertical"
+        android:text="VAL ●"
+        android:textColor="#FFFFFF"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <!-- Desplazador lateral hidráulico (Flechas Izq / Dcha) -->
     <TextView
         android:id="@+id/tvDesplazadorIzq"
-        android:layout_width="24dp"
+        android:layout_width="34dp"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="◀"
         android:textColor="#546E7A"
-        android:textSize="14sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
     <TextView
         android:id="@+id/tvDesplazadorDer"
-        android:layout_width="24dp"
+        android:layout_width="34dp"
         android:layout_height="wrap_content"
         android:gravity="center"
         android:text="▶"
         android:textColor="#546E7A"
-        android:textSize="14sp"
+        android:textSize="22sp"
         android:textStyle="bold" />
 
 </LinearLayout>

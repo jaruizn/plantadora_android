@@ -4,6 +4,8 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 
 @OptIn(ExperimentalUnsignedTypes::class)
 object CanOpenMaster {
@@ -73,7 +75,7 @@ object CanOpenMaster {
     @Volatile
     private var nodeId: UByte = 0u
 
-    private val sdoLock = Any()
+    private val sdoLock = ReentrantLock()
     private val pendingLock = Any()
     @Volatile
     private var pendingSdo: PendingSdo? = null
@@ -222,9 +224,10 @@ object CanOpenMaster {
         timeoutMs: Long,
         retries: Int
     ): SdoResult {
-        synchronized(sdoLock) {
-            val attempts = (1 + retries).coerceAtLeast(1)
-            repeat(attempts) {
+        var finalResult: SdoResult = SdoResult.Timeout(index, subIndex)
+        sdoLock.withLock {
+            var remaining = (1 + retries).coerceAtLeast(1)
+            while (remaining-- > 0) {
                 val pending = PendingSdo(
                     nodeId = targetNodeId.toInt(),
                     index = index,
@@ -239,7 +242,11 @@ object CanOpenMaster {
                     frameSender(sdoTxId(targetNodeId), frame)
                     val completed = pending.latch.await(timeoutMs, TimeUnit.MILLISECONDS)
                     if (completed) {
-                        pending.result?.let { return it }
+                        val res = pending.result
+                        if (res != null) {
+                            finalResult = res
+                            break
+                        }
                     }
                 } finally {
                     synchronized(pendingLock) {
@@ -249,8 +256,8 @@ object CanOpenMaster {
                     }
                 }
             }
-            return SdoResult.Timeout(index, subIndex)
         }
+        return finalResult
     }
 
     fun cancelPendingSdo() {

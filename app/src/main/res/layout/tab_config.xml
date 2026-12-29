@@ -245,6 +245,7 @@
                     <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:background="#FAFAFA"
                         android:orientation="vertical"
@@ -253,17 +254,17 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Medias Inclinómetro (Hz)"
+                            android:text="Medias Rumbo (ptos)"
                             android:textColor="#546E7A"
                             android:textSize="11sp" />
 
                         <EditText
-                            android:id="@+id/etMediasInclinometro"
+                            android:id="@+id/etMediasRumbo"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:focusable="false"
                             android:inputType="number"
-                            android:text="10"
+                            android:text="20"
                             android:textColor="#212121"
                             android:textSize="15sp"
                             android:textStyle="bold" />
@@ -339,22 +340,6 @@
                             android:textStyle="bold" />
                     </LinearLayout>
 
-                    <CheckBox
-                        android:id="@+id/chkInvertirLongitudinal"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1.2"
-                        android:text="Invertir Longitudinal"
-                        android:textSize="12sp" />
-
-                    <CheckBox
-                        android:id="@+id/chkInvertirTransversal"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1.2"
-                        android:text="Invertir Transversal"
-                        android:textSize="12sp" />
-
                 </LinearLayout>
 
             </LinearLayout>
@@ -365,6 +350,7 @@
         <androidx.cardview.widget.CardView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
             android:backgroundTint="#FFFFFF">
 
             <LinearLayout
@@ -410,24 +396,82 @@
                         android:id="@+id/btnIdioma"
                         android:layout_width="0dp"
                         android:layout_height="48dp"
-                        android:layout_marginEnd="8dp"
                         android:layout_weight="1"
                         android:backgroundTint="#455A64"
                         android:text="ESPAÑOL"
                         android:textColor="#FFFFFF"
                         android:textSize="12sp" />
 
-                    <Button
-                        android:id="@+id/btnLicencia"
-                        android:layout_width="0dp"
-                        android:layout_height="48dp"
-                        android:layout_weight="1"
-                        android:backgroundTint="#0284C7"
-                        android:text="LICENCIA"
-                        android:textColor="#FFFFFF"
-                        android:textSize="12sp" />
-
                 </LinearLayout>
+
+            </LinearLayout>
+
+        </androidx.cardview.widget.CardView>
+
+        <!-- Card 5: Bus CAN (CANopen) -->
+        <androidx.cardview.widget.CardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:backgroundTint="#FFFFFF">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="Bus CAN (CANopen) - Velocidad (bps)"
+                    android:textColor="#37474F"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <RadioGroup
+                    android:id="@+id/rgCanBaudRate"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <RadioButton
+                        android:id="@+id/rbCan125k"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="125 kbps"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <RadioButton
+                        android:id="@+id/rbCan250k"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="250 kbps"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <RadioButton
+                        android:id="@+id/rbCan500k"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:checked="true"
+                        android:text="500 kbps"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <RadioButton
+                        android:id="@+id/rbCan1000k"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="1000 kbps"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </RadioGroup>
 
             </LinearLayout>
 

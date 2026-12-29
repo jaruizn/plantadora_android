@@ -113,9 +113,6 @@ dependencies {
     // Serialization (JSON)
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.7.3")
 
-    // USB Serial (para comunicación con GPS, inclinómetro)
-    implementation("com.github.mik3y:usb-serial-for-android:3.7.0")
-
     // CAN bus nativo (SocketCAN: com.xcheng.midtest.util.android_socketcan)
     implementation(files("libs/canutils-release.aar"))
 

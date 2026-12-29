@@ -8,22 +8,28 @@ import com.agrocontrol.plantadora.domain.model.EstadoCinematico
 import com.agrocontrol.plantadora.domain.model.EstadoPlantado
 import com.agrocontrol.plantadora.domain.model.FixQuality
 import com.agrocontrol.plantadora.domain.model.GgaData
+import com.agrocontrol.plantadora.domain.model.IMUCalibrationProfile
+import com.agrocontrol.plantadora.domain.model.IMUData
+import com.agrocontrol.plantadora.domain.model.IMUResponsivenessPreset
+import com.agrocontrol.plantadora.domain.model.ImuState
 import com.agrocontrol.plantadora.domain.model.NmeaTrama
 import com.agrocontrol.plantadora.domain.model.Patron
 import com.agrocontrol.plantadora.domain.model.Plantadora
+import com.agrocontrol.plantadora.domain.model.PointD
 import com.agrocontrol.plantadora.domain.model.Punto
+import com.agrocontrol.plantadora.domain.model.Vector3D
 import com.agrocontrol.plantadora.security.SecureModuleLoader
 import kotlinx.coroutines.flow.StateFlow
 
 interface GpsProcessorApi {
     val estado: StateFlow<EstadoCinematico>
-    var alturaMastil: Double
-    var inclTransversal: Float
-    var inclLongitudinal: Float
-    var inclinacionLongitudinal: Double
-    var inclinacionTransversal: Double
+
+    fun setPlantingOffset(x: Double, y: Double, z: Double)
+    fun updateImu(rollDeg: Double, pitchDeg: Double, calibrated: Boolean)
 
     fun procesarGga(gga: GgaData, ahora: Long = System.currentTimeMillis())
+    fun extrapolarPosicion(ahoraMs: Long = System.currentTimeMillis()): Boolean
+    fun procesarRmc(velocidadKm: Double, rumbo: Double, timeMs: Int = 0)
     fun procesarVtg(velocidadKm: Double, rumboVerdadero: Double)
     fun procesarHdt(heading: Double)
     fun resetGps()
@@ -36,16 +42,46 @@ interface GpsProcessorApi {
     fun getUtmX(): Double
     fun getUtmY(): Double
     fun getHuso(): Int
-    fun getInclinacion(): Double
-    fun getInclGrados(): Double
-    fun actualizarInclinacionEjes(longitudinal: Double, transversal: Double)
+    fun setMedidasRumbo(maxPuntos: Int)
     fun programarRecalculoConvergencia()
+    fun actualizarConfiguracion(configuracion: Configuracion)
+}
+
+interface VehicleTransformApi {
+    fun point(reference: PointD, offset: Vector3D): PointD
+    fun gpsPoint(offset: Vector3D): PointD
+}
+
+interface AngleBufferApi {
+    fun add(angleDeg: Double)
+    fun clear()
+    fun weightedMeanAngle(): Double
+}
+
+interface GiroControllerApi {
+    val imuState: StateFlow<ImuState>
+    val isConfigured: Boolean
+    var onImuDataCallback: ((ImuState) -> Unit)?
+
+    fun configure(configuracion: Configuracion)
+    fun onDataRead(can0len: Long, can0data: LongArray)
+    fun setResponsiveness(percent: Int)
+    fun setResponsivenessPreset(preset: IMUResponsivenessPreset)
+    fun importCalibration(profile: IMUCalibrationProfile)
+    fun exportCalibration(): IMUCalibrationProfile
+    fun calibrateStatic(samples: List<IMUData>)
+    fun correct(raw: IMUData): IMUData
+    fun rotateZ(data: IMUData, position: Int): IMUData
+    fun calcRollPitchYawDegrees(imuData: IMUData): Triple<Double, Double, Double>
+    fun destroy()
 }
 
 interface PlantingEngineApi {
     val estadoPlantado: StateFlow<EstadoPlantado>
     val eventoPlantar: StateFlow<Boolean>
     var retardo2sensor: Double
+    /** Callback síncrono invocado inmediatamente en el hilo de cálculo al disparar plantado */
+    var onDisparoInmediato: (() -> Unit)?
 
     fun actualizarPosicion(
         puntoActual: Punto,
@@ -55,7 +91,8 @@ interface PlantingEngineApi {
         plantadora: Plantadora,
         campo: Campo,
         retardo2: Double,
-        correccionGps: Boolean
+        correccionGps: Boolean,
+        usarEjePatron: Boolean = false
     )
 
     fun dispararManual()
@@ -70,6 +107,7 @@ interface PlantingEngineApi {
     ): Pair<Boolean, Boolean>
 
     fun activarSalida1(ahoraMs: Long, plantadora: Plantadora)
+    fun actualizarConfiguracion(configuracion: Configuracion)
 }
 
 interface CalculosApi {
@@ -92,6 +130,7 @@ interface PuntoCLogicApi {
 
 interface NmeaParserApi {
     fun parsear(linea: String): NmeaTrama?
+    fun isChecksumOk(linea: String): Boolean
 }
 
 interface CanControllerApi {
@@ -99,7 +138,8 @@ interface CanControllerApi {
     var onFrameReceived: ((canId: Int, len: Long, data: LongArray) -> Unit)?
 
     fun isInterfaceAvailable(interfaceName: String = "can0"): Boolean
-    fun start(context: Context? = null, interfaceName: String = "can0", baudRate: Int = 250_000): Boolean
+    fun start(context: Context? = null, interfaceName: String = "can0", baudRate: Int = 500_000): Boolean
+    fun sendBytes(address: Int, data: ByteArray): Boolean
     fun stop()
 }
 
@@ -124,8 +164,11 @@ interface Ax021911Api {
     fun onDataRead(addr: Int, can0len: Long, can0data: LongArray)
     fun initNode(targetNodeId: Int, pullMode: AxPullMode, debounceMs: Int)
     fun setDigitalOutput(channel: Int, state: Boolean)
+    fun setPwmOutput(channel: Int, dutyPercent: Int)
+    fun setShifterPwm(leftDutyPercent: Int, rightDutyPercent: Int)
     fun getDigitalInput(channel: Int): Boolean
     fun getDigitalOutput(channel: Int): Boolean
+    fun getPwmOutput(channel: Int): Int
     fun destroy()
 }
 
@@ -133,11 +176,19 @@ interface SecureCoreFactory {
     fun verifyIntegrity(context: Context)
     fun createGpsProcessor(configuracion: Configuracion): GpsProcessorApi
     fun createPlantingEngine(configuracion: Configuracion): PlantingEngineApi
+    fun createVehicleTransform(
+        gps: PointD,
+        headingRad: Double,
+        rollRad: Double = 0.0,
+        pitchRad: Double = 0.0
+    ): VehicleTransformApi
+    fun createAngleBuffer(maxSize: Int = 20): AngleBufferApi
     fun calculos(): CalculosApi
     fun puntoCLogic(): PuntoCLogicApi
     fun nmeaParser(): NmeaParserApi
     fun canController(): CanControllerApi
     fun ax021911(): Ax021911Api
+    fun giroController(): GiroControllerApi
 }
 
 object SecureModules {
@@ -158,4 +209,7 @@ object SecureModules {
 
     val ax021911: Ax021911Api
         get() = core.ax021911()
+
+    val giroController: GiroControllerApi
+        get() = core.giroController()
 }

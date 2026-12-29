@@ -1,6 +1,7 @@
 package com.agrocontrol.plantadora
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
@@ -8,9 +9,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.widget.ArrayAdapter
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
@@ -20,6 +24,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.agrocontrol.plantadora.data.hardware.GpsServiceManager
 import com.agrocontrol.plantadora.databinding.ActivityMainBinding
 import com.agrocontrol.plantadora.domain.model.Campo
 import com.agrocontrol.plantadora.domain.model.EstadoCinematico
@@ -51,6 +56,8 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private val viewModel: GuidanceViewModel by viewModels()
     private var storageDialog: AlertDialog? = null
+    private var avisoResponsabilidadDialog: android.app.Dialog? = null
+    private var avisoResponsabilidadAceptado = false
     private var esperandoVolverDeAjustes = false
 
     private val storagePermissionLauncher = registerForActivityResult(
@@ -60,6 +67,14 @@ class MainActivity : AppCompatActivity() {
             verificarCarpetaExterna()
         } else {
             mostrarDialogoPermisoDenegado()
+        }
+    }
+
+    private val selectGpsFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.simularFicheroGps(uri)
         }
     }
 
@@ -117,8 +132,28 @@ class MainActivity : AppCompatActivity() {
         setupTabConfigControls()
 
         observeViewModel()
-        verificarYConfigurarAlmacenamiento()
-        verificarLicenciaAlInicio()
+        mostrarAvisoResponsabilidadAlInicio()
+    }
+
+    private fun mostrarAvisoResponsabilidadAlInicio() {
+        avisoResponsabilidadDialog?.dismiss()
+        avisoResponsabilidadDialog = DialogsManager.mostrarAvisoResponsabilidad(
+            context = this,
+            onAceptar = {
+                avisoResponsabilidadAceptado = true
+                verificarYConfigurarAlmacenamiento()
+                verificarLicenciaAlInicio()
+            },
+            onRechazar = {
+                finishAffinity()
+            }
+        )
+    }
+
+    override fun onDestroy() {
+        avisoResponsabilidadDialog?.dismiss()
+        avisoResponsabilidadDialog = null
+        super.onDestroy()
     }
 
     private fun verificarLicenciaAlInicio() {
@@ -149,7 +184,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
-        if (esperandoVolverDeAjustes) {
+        if (avisoResponsabilidadAceptado && esperandoVolverDeAjustes) {
             esperandoVolverDeAjustes = false
             verificarYConfigurarAlmacenamiento()
         }
@@ -416,15 +451,20 @@ class MainActivity : AppCompatActivity() {
             viewModel.testMotor()
         }
 
-        // Edición táctil de campos numéricos
-        p.etDistanciaAntenaCaida.setOnClickListener {
-            DialogsManager.mostrarTecladoNumerico(this, p.etDistanciaAntenaCaida.text.toString()) {
-                p.etDistanciaAntenaCaida.setText(it)
+        // Edición táctil de campos numéricos (Desplazamiento XYZ respecto a la antena GPS)
+        p.etDesplazamientoX.setOnClickListener {
+            DialogsManager.mostrarTecladoNumerico(this, p.etDesplazamientoX.text.toString()) {
+                p.etDesplazamientoX.setText(it)
             }
         }
-        p.etAlturaAntena.setOnClickListener {
-            DialogsManager.mostrarTecladoNumerico(this, p.etAlturaAntena.text.toString()) {
-                p.etAlturaAntena.setText(it)
+        p.etDesplazamientoY.setOnClickListener {
+            DialogsManager.mostrarTecladoNumerico(this, p.etDesplazamientoY.text.toString()) {
+                p.etDesplazamientoY.setText(it)
+            }
+        }
+        p.etDesplazamientoZ.setOnClickListener {
+            DialogsManager.mostrarTecladoNumerico(this, p.etDesplazamientoZ.text.toString()) {
+                p.etDesplazamientoZ.setText(it)
             }
         }
         p.etPulsoSensor.setOnClickListener {
@@ -459,8 +499,9 @@ class MainActivity : AppCompatActivity() {
             val actual = viewModel.plantadora.value ?: Plantadora()
             val mod = actual.copy(
                 nombre = actual.nombre.ifBlank { "PLANTADORA_1" },
-                distancia = p.etDistanciaAntenaCaida.text.toString().toDoubleOrNull() ?: 0.0,
-                altura = p.etAlturaAntena.text.toString().toDoubleOrNull() ?: 0.0,
+                desplazamientoX = p.etDesplazamientoX.text.toString().toDoubleOrNull() ?: 0.0,
+                desplazamientoY = p.etDesplazamientoY.text.toString().toDoubleOrNull() ?: 0.0,
+                desplazamientoZ = p.etDesplazamientoZ.text.toString().toDoubleOrNull() ?: 0.0,
                 noria = p.rbModoNoria.isChecked,
                 tiempo = p.rbModoTiempo.isChecked,
                 piston = p.rbModoPiston.isChecked,
@@ -541,6 +582,16 @@ class MainActivity : AppCompatActivity() {
     private fun setupTabPuertosControls() {
         val pt = binding.tabPuertosView
 
+        val baudRateLabels = GpsServiceManager.SUPPORTED_GPS_BAUD_RATES.map { "$it bps" }
+        val baudRateAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            baudRateLabels
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        pt.spGpsBaudRate.adapter = baudRateAdapter
+
         pt.chkDebug.setOnCheckedChangeListener { _, isChecked ->
             viewModel.togglePanelDebug(isChecked)
         }
@@ -549,19 +600,36 @@ class MainActivity : AppCompatActivity() {
             viewModel.toggleEscucharNmea()
         }
 
+        pt.btnSimularFicheroGps.setOnClickListener {
+            if (viewModel.simulandoGps.value) {
+                viewModel.detenerSimulacionFicheroGps()
+            } else {
+                selectGpsFileLauncher.launch(arrayOf("text/*", "*/*"))
+            }
+        }
+
         pt.chkDesplazador.setOnCheckedChangeListener { _, isChecked ->
             pt.layoutParamsDesplazador.visibility = if (isChecked) View.VISIBLE else View.GONE
         }
 
-        pt.btnTestIzq.setOnClickListener { viewModel.testDesplazadorIzq(true) }
-        pt.btnTestDcha.setOnClickListener { viewModel.testDesplazadorDer(true) }
+        @SuppressLint("ClickableViewAccessibility")
+        fun bindBotonTestDesplazador(boton: View, accion: (Boolean) -> Unit) {
+            boton.setOnTouchListener { _, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> accion(true)
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> accion(false)
+                }
+                false
+            }
+        }
+        bindBotonTestDesplazador(pt.btnTestIzq) { viewModel.testDesplazadorIzq(it) }
+        bindBotonTestDesplazador(pt.btnTestDcha) { viewModel.testDesplazadorDer(it) }
 
         pt.chkInclinometro.setOnCheckedChangeListener { _, isChecked ->
             pt.layoutParamsInclinometro.visibility = if (isChecked) View.VISIBLE else View.GONE
         }
 
-        pt.btnZeroLongitudinal.setOnClickListener { viewModel.calibrarZeroLongitudinal() }
-        pt.btnZeroTransversal.setOnClickListener { viewModel.calibrarZeroTransversal() }
+        pt.btnCalibrarImu.setOnClickListener { viewModel.calibrarImuEstatico() }
 
         // Edición de campos numéricos
         pt.etBandaMuerta.setOnClickListener {
@@ -569,26 +637,31 @@ class MainActivity : AppCompatActivity() {
                 pt.etBandaMuerta.setText(it)
             }
         }
-        pt.etLongitudinalAjuste.setOnClickListener {
-            DialogsManager.mostrarTecladoNumerico(this, pt.etLongitudinalAjuste.text.toString()) {
-                pt.etLongitudinalAjuste.setText(it)
+        pt.etPulsosDesplazador.setOnClickListener {
+            DialogsManager.mostrarTecladoNumerico(this, pt.etPulsosDesplazador.text.toString(), soloEntero = true) {
+                pt.etPulsosDesplazador.setText(it)
             }
         }
-        pt.etTransversalAjuste.setOnClickListener {
-            DialogsManager.mostrarTecladoNumerico(this, pt.etTransversalAjuste.text.toString()) {
-                pt.etTransversalAjuste.setText(it)
+        pt.etImuResponsiveness.setOnClickListener {
+            DialogsManager.mostrarTecladoNumerico(this, pt.etImuResponsiveness.text.toString(), soloEntero = true) {
+                pt.etImuResponsiveness.setText(it)
             }
         }
 
         pt.btnGuardarPuertos.setOnClickListener {
+            val pwmPercent = (pt.etPulsosDesplazador.text.toString().toIntOrNull() ?: 50).coerceIn(1, 100)
+            val gpsBaudRate = GpsServiceManager.SUPPORTED_GPS_BAUD_RATES.getOrElse(
+                pt.spGpsBaudRate.selectedItemPosition
+            ) { GpsServiceManager.DEFAULT_GPS_BAUD_RATE }
             val cfg = viewModel.configuracion.value.copy(
+                gpsBaudRate = gpsBaudRate,
                 desplazador = pt.chkDesplazador.isChecked,
                 bandaMuerta = pt.etBandaMuerta.text.toString().toDoubleOrNull() ?: 5.0,
+                pulsosDesplazador = (pwmPercent / 10).coerceIn(1, 10),
+                pwmDesplazador = pwmPercent,
                 inclinometro = pt.chkInclinometro.isChecked,
-                longitudinalHabilitado = pt.chkLongitudinal.isChecked,
-                transversalHabilitado = pt.chkTransversal.isChecked,
-                longitudinalCero = pt.etLongitudinalAjuste.text.toString().toFloatOrNull() ?: 0f,
-                transversalCero = pt.etTransversalAjuste.text.toString().toFloatOrNull() ?: 0f
+                witPositionHorizontal = pt.chkWitHorizontal.isChecked,
+                imuResponsiveness = (pt.etImuResponsiveness.text.toString().toIntOrNull() ?: 50).coerceIn(1, 100)
             )
             viewModel.guardarConfiguracion(cfg)
         }
@@ -602,16 +675,6 @@ class MainActivity : AppCompatActivity() {
         cfg.btnIdioma.setOnClickListener {
             val actual = cfg.btnIdioma.text.toString()
             cfg.btnIdioma.text = if (actual.equals("ESPAÑOL", ignoreCase = true)) "ENGLISH" else "ESPAÑOL"
-        }
-
-        cfg.btnLicencia.setOnClickListener {
-            DialogsManager.mostrarDialogoLicencia(
-                context = this,
-                scope = lifecycleScope,
-                bloqueante = false
-            ) {
-                viewModel.inicializarMotoresSiAutorizado()
-            }
         }
 
         cfg.etValvulaMaximo.setOnClickListener {
@@ -639,9 +702,9 @@ class MainActivity : AppCompatActivity() {
                 cfg.etMediasVelocidad.setText(it)
             }
         }
-        cfg.etMediasInclinometro.setOnClickListener {
-            DialogsManager.mostrarTecladoNumerico(this, cfg.etMediasInclinometro.text.toString(), soloEntero = true) {
-                cfg.etMediasInclinometro.setText(it)
+        cfg.etMediasRumbo.setOnClickListener {
+            DialogsManager.mostrarTecladoNumerico(this, cfg.etMediasRumbo.text.toString(), soloEntero = true) {
+                cfg.etMediasRumbo.setText(it)
             }
         }
         cfg.etExtrapolacionPuntos.setOnClickListener {
@@ -651,20 +714,25 @@ class MainActivity : AppCompatActivity() {
         }
 
         cfg.btnGuardarConfig.setOnClickListener {
+            val canBaudRate = when (cfg.rgCanBaudRate.checkedRadioButtonId) {
+                cfg.rbCan125k.id -> 125_000
+                cfg.rbCan250k.id -> 250_000
+                cfg.rbCan1000k.id -> 1_000_000
+                else -> 500_000
+            }
             val mod = viewModel.configuracion.value.copy(
                 valvulaMaximo = cfg.etValvulaMaximo.text.toString().toIntOrNull() ?: 5000,
                 pulsoMinimo = cfg.etPulsoMinimo.text.toString().toIntOrNull() ?: 200,
                 incrementoRetardo = cfg.etIncrementoRetardo.text.toString().toIntOrNull() ?: 0,
                 medidasSensor = cfg.etMediasSensor.text.toString().toIntOrNull() ?: 4,
                 medidasVelocidad = cfg.etMediasVelocidad.text.toString().toIntOrNull() ?: 20,
-                medidasInclinacion = cfg.etMediasInclinometro.text.toString().toIntOrNull() ?: 10,
+                medidasRumbo = (cfg.etMediasRumbo.text.toString().toIntOrNull() ?: 20).coerceIn(1, 100),
                 extrapolacionNmea = cfg.chkExtrapolacionNmea.isChecked,
                 extrapolacionPuntos = cfg.etExtrapolacionPuntos.text.toString().toIntOrNull() ?: 20,
-                invertirLongitudinal = cfg.chkInvertirLongitudinal.isChecked,
-                invertirTransversal = cfg.chkInvertirTransversal.isChecked,
                 plantarConDgps = cfg.chkPlantarConDgps.isChecked,
                 sonidoHabilitado = cfg.chkSonidoHabilitado.isChecked,
                 idioma = cfg.btnIdioma.text.toString(),
+                canBaudRate = canBaudRate,
             )
             viewModel.guardarConfiguracion(mod)
         }
@@ -675,9 +743,13 @@ class MainActivity : AppCompatActivity() {
     private fun observeViewModel() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // Estado Cinemático GPS
+                // Estado Cinemático GPS (limitado a ~20 Hz para no saturar el hilo Main)
                 launch {
+                    var lastUiCinemaMs = 0L
                     viewModel.estadoCinematico.collect { cinema ->
+                        val now = System.currentTimeMillis()
+                        if (now - lastUiCinemaMs < 50L) return@collect
+                        lastUiCinemaMs = now
                         actualizarBarraGps(cinema)
                         actualizarPanelDiagnostico(cinema)
                     }
@@ -685,48 +757,84 @@ class MainActivity : AppCompatActivity() {
 
                 // Estado Hardware I/O
                 launch {
+                    val colorOff = Color.parseColor("#90a4ae5e")
+                    val colorOn = Color.parseColor("#00E676")
+                    val colorFlechaOff = Color.parseColor("#546E7A")
+
+                    fun formatIndicador(etiqueta: String, activo: Boolean): android.text.SpannableString {
+                        val texto = "$etiqueta ●"
+                        val span = android.text.SpannableString(texto)
+                        val inicioCirculo = texto.length - 1
+                        val colorCirculo = if (activo) colorOn else colorOff
+                        span.setSpan(
+                            android.text.style.ForegroundColorSpan(colorCirculo),
+                            inicioCirculo,
+                            texto.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        span.setSpan(
+                            android.text.style.RelativeSizeSpan(1.7f),
+                            inicioCirculo,
+                            texto.length,
+                            android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE
+                        )
+                        return span
+                    }
+
                     viewModel.estadoHardware.collect { hw ->
                         val b = binding.includeBarraEstadoGps
-                        b.tvSensor1.text = if (hw.sensor1) "S1: ON" else "S1: OFF"
-                        b.tvSensor1.setTextColor(if (hw.sensor1) Color.GREEN else Color.parseColor("#90A4AE"))
+                        b.tvSensor1.text = formatIndicador("S1", hw.sensor1)
+                        b.tvSensor2.text = formatIndicador("S2", hw.sensor2)
+                        b.tvValvula.text = formatIndicador("VAL", hw.valvulaActiva)
 
-                        b.tvSensor2.text = if (hw.sensor2) "S2: ON" else "S2: OFF"
-                        b.tvSensor2.setTextColor(if (hw.sensor2) Color.GREEN else Color.parseColor("#90A4AE"))
-
-                        b.tvValvula.text = if (hw.valvulaActiva) "VAL: ON" else "VAL: OFF"
-                        b.tvValvula.setTextColor(if (hw.valvulaActiva) Color.parseColor("#D50000") else Color.parseColor("#90A4AE"))
-
-                        b.tvDesplazadorIzq.setTextColor(if (hw.desplazadorIzq) Color.parseColor("#29B6F6") else Color.parseColor("#546E7A"))
-                        b.tvDesplazadorDer.setTextColor(if (hw.desplazadorDer) Color.parseColor("#29B6F6") else Color.parseColor("#546E7A"))
+                        b.tvDesplazadorIzq.setTextColor(if (hw.desplazadorIzq) colorOn else colorFlechaOff)
+                        b.tvDesplazadorDer.setTextColor(if (hw.desplazadorDer) colorOn else colorFlechaOff)
                     }
                 }
 
-                // Estado de Plantado (desvío lateral, crosshair y barra LED)
+                // Estado de Plantado (limitado a ~20 Hz en UI para no restar CPU al plantado)
                 launch {
+                    var lastUiPlantadoMs = 0L
                     viewModel.estadoPlantado.collect { pl ->
+                        val now = System.currentTimeMillis()
+                        if (now - lastUiPlantadoMs < 50L) return@collect
+                        lastUiPlantadoMs = now
+
                         val desvio = pl.desviacionLateral * (if (pl.signoPosicion > 0) 100.0 else -100.0)
                         binding.tabTrabajoView.barraLucesLed.desviacionCm = desvio
 
+                        val mat = buildPanelMatrix()
+                        val mallaActual = viewModel.malla.value
+                        binding.tabTrabajoView.panelIzquierdoView.actualizarDatos(mallaActual, mat)
                         binding.tabTrabajoView.panelDerechoView.actualizarDatos(
-                            puntos = viewModel.malla.value,
+                            puntos = mallaActual,
                             estado = pl,
-                            matrix = Matrix2D()
+                            matrix = mat,
+                            puntosPlantados = viewModel.puntosPlantados.value
                         )
 
-                        val d = binding.tabTrabajoView.includePanelDiag
-                        d.tvDiagXPatron.text = "X Pat: %.2f".format(pl.xLocal)
-                        d.tvDiagYPatron.text = "Y Pat: %.2f".format(pl.yLocal)
-                        d.tvDiagRetardo.text = "Ret: %.3f s".format(pl.retardoAplicado)
-                        d.tvDiagDistancia.text = "Dist: %.3f m".format(pl.distanciaAlObjetivo)
-                        d.tvDiagDesvioLat.text = "Desv: %.1f cm".format(pl.desviacionLateral * 100.0)
+                        if (viewModel.panelDebugVisible.value) {
+                            val d = binding.tabTrabajoView.includePanelDiag
+                            d.tvDiagXPatron.text = "X Pat: %.2f".format(pl.xLocal)
+                            d.tvDiagYPatron.text = "Y Pat: %.2f".format(pl.yLocal)
+                            d.tvDiagRetardo.text = "Ret: %.3f s".format(pl.retardoAplicado)
+                            d.tvDiagDistancia.text = "Dist: %.3f m".format(pl.distanciaAlObjetivo)
+                            d.tvDiagDesvioLat.text = "Desv: %.1f cm".format(pl.desviacionLateral * 100.0)
+                        }
                     }
                 }
 
                 // Malla de puntos
                 launch {
                     viewModel.malla.collect { malla ->
-                        binding.tabTrabajoView.panelIzquierdoView.actualizarDatos(malla, Matrix2D())
-                        binding.tabTrabajoView.panelDerechoView.actualizarDatos(malla, viewModel.estadoPlantado.value, Matrix2D())
+                        val mat = buildPanelMatrix()
+                        binding.tabTrabajoView.panelIzquierdoView.actualizarDatos(malla, mat)
+                        binding.tabTrabajoView.panelDerechoView.actualizarDatos(
+                            puntos = malla,
+                            estado = viewModel.estadoPlantado.value,
+                            matrix = mat,
+                            puntosPlantados = viewModel.puntosPlantados.value
+                        )
                     }
                 }
 
@@ -751,7 +859,6 @@ class MainActivity : AppCompatActivity() {
                         binding.tabTrabajoView.layoutBarraEstadoTrabajo.tvStatusTrabajo.text = "TRABAJO: $nombre"
 
                         val d = binding.tabTrabajoView.includePanelDiag
-                        d.tvDiagRotacion.text = "Rot: %.2f°".format(p?.falsaEscuadra ?: 0.0)
                         d.tvDiagXA.text = "X A: %.2f".format(p?.puntoA?.x ?: 0.0)
                         d.tvDiagYA.text = "Y A: %.2f".format(p?.puntoA?.y ?: 0.0)
                         d.tvDiagXB.text = "X B: %.2f".format(p?.puntoB?.x ?: 0.0)
@@ -782,8 +889,9 @@ class MainActivity : AppCompatActivity() {
                         pl?.let {
                             val f = binding.tabPlantadoraView
                             f.btnSelectorPlantadora.text = "${it.nombre} ▼"
-                            f.etDistanciaAntenaCaida.setText(it.distancia.toString())
-                            f.etAlturaAntena.setText(it.altura.toString())
+                            f.etDesplazamientoX.setText(it.desplazamientoX.toString())
+                            f.etDesplazamientoY.setText(it.desplazamientoY.toString())
+                            f.etDesplazamientoZ.setText(it.desplazamientoZ.toString())
                             f.chkSegundoSensor.isChecked = it.segundoSensor
                             f.etPulsoSensor.setText(it.pulsoSensor.toString())
                             f.etPulsoTiempo.setText(it.pulsoTiempo.toString())
@@ -803,13 +911,28 @@ class MainActivity : AppCompatActivity() {
                 launch {
                     viewModel.configuracion.collect { cfg ->
                         val pt = binding.tabPuertosView
+                        val baudIndex = GpsServiceManager.SUPPORTED_GPS_BAUD_RATES
+                            .indexOf(cfg.gpsBaudRate)
+                            .takeIf { it >= 0 }
+                            ?: GpsServiceManager.SUPPORTED_GPS_BAUD_RATES.indexOf(
+                                GpsServiceManager.DEFAULT_GPS_BAUD_RATE
+                            )
+                        if (pt.spGpsBaudRate.selectedItemPosition != baudIndex) {
+                            pt.spGpsBaudRate.setSelection(baudIndex, false)
+                        }
                         pt.chkDesplazador.isChecked = cfg.desplazador
+                        pt.layoutParamsDesplazador.visibility = if (cfg.desplazador) View.VISIBLE else View.GONE
                         pt.etBandaMuerta.setText(cfg.bandaMuerta.toString())
+                        pt.etPulsosDesplazador.setText(cfg.dutyPwmDesplazador().toString())
                         pt.chkInclinometro.isChecked = cfg.inclinometro
-                        pt.chkLongitudinal.isChecked = cfg.longitudinalHabilitado
-                        pt.chkTransversal.isChecked = cfg.transversalHabilitado
-                        pt.etLongitudinalAjuste.setText(cfg.longitudinalCero.toString())
-                        pt.etTransversalAjuste.setText(cfg.transversalCero.toString())
+                        pt.layoutParamsInclinometro.visibility = if (cfg.inclinometro) View.VISIBLE else View.GONE
+                        pt.chkWitHorizontal.isChecked = cfg.witPositionHorizontal
+                        pt.etImuResponsiveness.setText(cfg.imuResponsiveness.toString())
+                        val calibrado = cfg.imuCalibStatus == com.agrocontrol.plantadora.domain.model.IMUCalibStatus.CALIBRATED
+                        pt.tvImuCalibStatus.text = if (calibrado) "Estado: CALIBRADO" else "Estado: SIN CALIBRAR"
+                        pt.tvImuCalibStatus.setTextColor(
+                            if (calibrado) Color.parseColor("#1B5E20") else Color.parseColor("#E65100")
+                        )
 
                         val xml = binding.tabConfigView
                         xml.etValvulaMaximo.setText(cfg.valvulaMaximo.toString())
@@ -817,14 +940,27 @@ class MainActivity : AppCompatActivity() {
                         xml.etIncrementoRetardo.setText(cfg.incrementoRetardo.toString())
                         xml.etMediasSensor.setText(cfg.medidasSensor.toString())
                         xml.etMediasVelocidad.setText(cfg.medidasVelocidad.toString())
-                        xml.etMediasInclinometro.setText(cfg.medidasInclinacion.toString())
+                        xml.etMediasRumbo.setText(cfg.medidasRumbo.toString())
                         xml.chkExtrapolacionNmea.isChecked = cfg.extrapolacionNmea
                         xml.etExtrapolacionPuntos.setText(cfg.extrapolacionPuntos.toString())
-                        xml.chkInvertirLongitudinal.isChecked = cfg.invertirLongitudinal
-                        xml.chkInvertirTransversal.isChecked = cfg.invertirTransversal
                         xml.chkPlantarConDgps.isChecked = cfg.plantarConDgps
                         xml.chkSonidoHabilitado.isChecked = cfg.sonidoHabilitado
                         xml.btnIdioma.text = if (cfg.idioma.equals("en", ignoreCase = true)) "ENGLISH" else "ESPAÑOL"
+                        when (cfg.canBaudRate) {
+                            125_000 -> xml.rbCan125k.isChecked = true
+                            250_000 -> xml.rbCan250k.isChecked = true
+                            1_000_000 -> xml.rbCan1000k.isChecked = true
+                            else -> xml.rbCan500k.isChecked = true
+                        }
+                    }
+                }
+
+                // Estado calibración IMU en curso
+                launch {
+                    viewModel.calibrandoImu.collect { calibrando ->
+                        val pt = binding.tabPuertosView
+                        pt.btnCalibrarImu.isEnabled = !calibrando
+                        pt.btnCalibrarImu.text = if (calibrando) "CALIBRANDO..." else "CALIBRAR IMU"
                     }
                 }
 
@@ -855,6 +991,18 @@ class MainActivity : AppCompatActivity() {
                         btnNmea.setIconResource(if (escuchando) R.drawable.ic_pausa else R.drawable.ic_escuchar)
                         btnNmea.setBackgroundColor(
                             if (escuchando) Color.parseColor("#C62828") else Color.parseColor("#0277BD")
+                        )
+                    }
+                }
+
+                // Botón Simular Fichero GPS
+                launch {
+                    viewModel.simulandoGps.collect { simulando ->
+                        val btnSim = binding.tabPuertosView.btnSimularFicheroGps
+                        btnSim.text = if (simulando) "PARAR SIMULACIÓN" else "SIMULAR FICHERO"
+                        btnSim.setIconResource(if (simulando) R.drawable.ic_pausa else R.drawable.ic_abrir)
+                        btnSim.setBackgroundColor(
+                            if (simulando) Color.parseColor("#C62828") else Color.parseColor("#E65100")
                         )
                     }
                 }
@@ -913,6 +1061,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun buildPanelMatrix(): Matrix2D {
+        val plLocal = viewModel.puntoLocal.value
+        val rumbo = viewModel.estadoCinematico.value.rumbo
+        val rotPatron = viewModel.patron.value?.rotacion ?: 0.0
+        return Matrix2D().apply {
+            translate(-plLocal.x, -plLocal.y)
+            rotate(rumbo - rotPatron)
+        }
+    }
+
     private fun actualizarBarraGps(cinema: EstadoCinematico) {
         val b = binding.includeBarraEstadoGps
         val (textoFix, colorFix) = when (cinema.fixQuality) {
@@ -939,26 +1097,33 @@ class MainActivity : AppCompatActivity() {
         d.tvDiagUtmY.text = "Y UTM: %.2f".format(cinema.utmY)
         d.tvDiagInclinacion.text = "Incl: %.2f°".format(cinema.inclinacion)
         d.tvDiagVelCalc.text = "Vel: %.2f km/h".format(cinema.velocidad)
+        d.tvDiagRotacion.text = "Rot: %.2f°".format(cinema.rumbo)
         d.tvDiagGrLong.text = "Long: %.2f°".format(cinema.inclinacionLongitudinal)
         d.tvDiagGrTrans.text = "Trans: %.2f°".format(cinema.inclinacionTransversal)
 
         // En pestaña puertos:
-        binding.tabPuertosView.tvLongitudinalActual.text = "Actual: %.2f°".format(cinema.inclinacionLongitudinal)
-        binding.tabPuertosView.tvTransversalActual.text = "Actual: %.2f°".format(cinema.inclinacionTransversal)
+        binding.tabPuertosView.tvLongitudinalActual.text = "Pitch (Long): %.2f°".format(cinema.pitch)
+        binding.tabPuertosView.tvTransversalActual.text = "Roll (Trans): %.2f°".format(cinema.roll)
     }
 
     private fun mostrarDialogoAcercaDe() {
+        val resumenLicencia = DialogsManager.obtenerResumenLicencia(this)
         AlertDialog.Builder(this)
             .setTitle("PLANT V2.0 AGROCONTROL")
             .setMessage(
                 "Sistema de Guiado y Control de Plantadora de Precisión\n\n" +
-                "Arquitectura: Formularios Android XML + Kotlin\n" +
-                "Resolución Fija: 1024×600 Landscape\n" +
-                "Plataforma: Android API Level 26+ (Oreo)"
+                    "── INFORMACIÓN DE LICENCIA ──\n" +
+                    resumenLicencia
             )
             .setPositiveButton("Cerrar", null)
-            .setNeutralButton("Inyectar Fix RTK") { _, _ ->
-                viewModel.simularGpsFix(lat = 41.65606, lon = -4.72896, rumbo = 90.0, velKm = 4.5)
+            .setNegativeButton("Gestionar Licencia") { _, _ ->
+                DialogsManager.mostrarDialogoLicencia(
+                    context = this,
+                    scope = lifecycleScope,
+                    bloqueante = false
+                ) {
+                    viewModel.inicializarMotoresSiAutorizado()
+                }
             }
             .show()
     }

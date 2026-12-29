@@ -5,6 +5,9 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.agrocontrol.plantadora.PlantadoraApp
+import com.agrocontrol.plantadora.data.hardware.CanBaudRateBroadcast
+import com.agrocontrol.plantadora.data.hardware.GpsServiceManager
+import com.agrocontrol.plantadora.data.hardware.HardwareIoService
 import com.agrocontrol.plantadora.data.repository.PerfilesRepository
 import com.agrocontrol.plantadora.domain.model.*
 import com.agrocontrol.plantadora.secureapi.GpsProcessorApi
@@ -14,6 +17,7 @@ import com.agrocontrol.plantadora.security.LicenseManager
 import com.agrocontrol.plantadora.security.SecureModuleLoader
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.*
+import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * ViewModel principal que orquesta todo el sistema de la plantadora.
@@ -79,6 +83,8 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     private val _escuchandoNmea = MutableStateFlow(false)
     val escuchandoNmea: StateFlow<Boolean> = _escuchandoNmea
 
+    val simulandoGps: StateFlow<Boolean> = GpsServiceManager.simulatingFile
+
     private val _trazasNmea = MutableStateFlow<List<String>>(emptyList())
     val trazasNmea: StateFlow<List<String>> = _trazasNmea
 
@@ -89,15 +95,11 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     // ── Estado de UI derivado ─────────────────────────────────────────────────
 
-    private val _estadoCinematicoFallback = MutableStateFlow(EstadoCinematico())
-    val estadoCinematico: StateFlow<EstadoCinematico> get() =
-        if (::gpsProcessor.isInitialized) gpsProcessor.estado
-        else _estadoCinematicoFallback
+    private val _estadoCinematico = MutableStateFlow(EstadoCinematico())
+    val estadoCinematico: StateFlow<EstadoCinematico> = _estadoCinematico
 
-    private val _estadoPlantadoFallback = MutableStateFlow(EstadoPlantado())
-    val estadoPlantado: StateFlow<EstadoPlantado> get() =
-        if (::plantingEngine.isInitialized) plantingEngine.estadoPlantado
-        else _estadoPlantadoFallback
+    private val _estadoPlantado = MutableStateFlow(EstadoPlantado())
+    val estadoPlantado: StateFlow<EstadoPlantado> = _estadoPlantado
 
     private val _estadoHardware = MutableStateFlow(EstadoHardware())
     val estadoHardware: StateFlow<EstadoHardware> = _estadoHardware
@@ -105,12 +107,31 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     private val _malla = MutableStateFlow<List<Punto>>(emptyList())
     val malla: StateFlow<List<Punto>> = _malla
 
+    private val _puntoLocal = MutableStateFlow(Punto(0.0, 0.0))
+    val puntoLocal: StateFlow<Punto> = _puntoLocal
+
+    private val _puntosPlantados = MutableStateFlow<List<Punto>>(emptyList())
+    val puntosPlantados: StateFlow<List<Punto>> = _puntosPlantados
+
     private val _mensajeError = MutableStateFlow<String?>(null)
     val mensajeError: StateFlow<String?> = _mensajeError
 
     private var fixPrevio: FixQuality = FixQuality.INVALIDO
     private var monitorAudioJob: Job? = null
     private var buclePlantadoJob: Job? = null
+    private var gpsStreamJob: Job? = null
+    private var imuStreamJob: Job? = null
+    private var estadoCinematicoRelayJob: Job? = null
+    private var estadoPlantadoRelayJob: Job? = null
+    private var hardwareIoService: HardwareIoService? = null
+    private val extrapolationRunning = AtomicBoolean(false)
+    private var extrapolationThread: Thread? = null
+    private val scratchPuntoExtrapolado = Punto(0.0, 0.0)
+
+    private val _calibrandoImu = MutableStateFlow(false)
+    val calibrandoImu: StateFlow<Boolean> = _calibrandoImu
+
+    private var configuracionCargada = false
 
     // ── Inicialización ────────────────────────────────────────────────────────
 
@@ -123,12 +144,22 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     private suspend fun cargarDatosIniciales() {
         val config = repo.leerConfiguracion()
         _configuracion.value = config
+        configuracionCargada = true
         soundManager.habilitado = config.sonidoHabilitado
 
         // Cargar perfiles activos
-        _patron.value = if (config.patronActivo.isNotBlank()) {
+        val patronCargado = if (config.patronActivo.isNotBlank()) {
             repo.leerPatron(config.patronActivo + ".json")
         } else null
+        _patron.value = patronCargado
+        patronCargado?.let {
+            _contadorPlantas.value = it.plantas
+            _estado.value = when (it.estado) {
+                Patron.EstadoPatron.CON_PUNTO_B -> EstadoApp.PAUSA
+                Patron.EstadoPatron.CON_PUNTO_A -> EstadoApp.PUNTO_A
+                Patron.EstadoPatron.INICIAL -> EstadoApp.REPOSO
+            }
+        }
         _plantadora.value = if (config.plantadoraActiva.isNotBlank()) {
             repo.leerPlantadora(config.plantadoraActiva + ".json")
         } else null
@@ -138,6 +169,12 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
         cargarListasPerfiles()
         inicializarMotoresSiAutorizado()
+        if (::gpsProcessor.isInitialized) {
+            _plantadora.value?.let {
+                gpsProcessor.setPlantingOffset(it.desplazamientoX, it.desplazamientoY, it.desplazamientoZ)
+            }
+        }
+        actualizarMalla()
     }
 
     fun inicializarMotoresSiAutorizado() {
@@ -145,16 +182,113 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         if (!SecureModuleLoader.isSessionUnlocked() || !lm.isModuleAuthorized(LicenseManager.MODULE_PLANTADORA)) {
             return
         }
+        if (!configuracionCargada) {
+            return
+        }
         val config = _configuracion.value
         if (!::gpsProcessor.isInitialized) {
             gpsProcessor = SecureModules.core.createGpsProcessor(config)
+        } else {
+            gpsProcessor.actualizarConfiguracion(config)
         }
         if (!::plantingEngine.isInitialized) {
             plantingEngine = SecureModules.core.createPlantingEngine(config)
+            plantingEngine.onDisparoInmediato = {
+                if (_estado.value == EstadoApp.MARCHA) {
+                    val pl = _plantadora.value ?: Plantadora()
+                    hardwareIoService?.activarValvulaInmediata(pl, plantingEngine)
+                    val nuevoCount = _contadorPlantas.value + 1
+                    _contadorPlantas.value = nuevoCount
+                    _patron.value?.let { p -> p.plantas = nuevoCount }
+                    val st = plantingEngine.estadoPlantado.value
+                    val lista = _puntosPlantados.value.toMutableList()
+                    if (lista.size >= 200) lista.removeAt(0)
+                    lista.add(Punto(st.xComp, st.yComp))
+                    _puntosPlantados.value = lista
+                    plantingEngine.confirmarPlantado()
+                }
+            }
+        } else {
+            plantingEngine.actualizarConfiguracion(config)
         }
-        _plantadora.value?.let { gpsProcessor.alturaMastil = it.altura }
+        _plantadora.value?.let {
+            gpsProcessor.setPlantingOffset(it.desplazamientoX, it.desplazamientoY, it.desplazamientoZ)
+        }
+        estadoCinematicoRelayJob?.cancel()
+        estadoCinematicoRelayJob = viewModelScope.launch {
+            gpsProcessor.estado.collect { _estadoCinematico.value = it }
+        }
+        estadoPlantadoRelayJob?.cancel()
+        estadoPlantadoRelayJob = viewModelScope.launch {
+            plantingEngine.estadoPlantado.collect { _estadoPlantado.value = it }
+        }
+        iniciarHardwareYGps(config)
         lanzarBuclePlantado()
         lanzarMonitorAudioGps()
+        actualizarMalla()
+    }
+
+    private fun iniciarHardwareYGps(config: Configuracion) {
+        val hwActual = hardwareIoService
+        if (hwActual == null) {
+            val hw = HardwareIoService(config, getApplication())
+            hardwareIoService = hw
+            viewModelScope.launch(Dispatchers.IO) {
+                hw.abrirBusCan()
+            }
+            hw.iniciarBucleActuador(
+                plantingEngineProvider = { if (::plantingEngine.isInitialized) plantingEngine else null },
+                plantadoraProvider = { _plantadora.value },
+                enMarchaProvider = { _estado.value == EstadoApp.MARCHA }
+            )
+            viewModelScope.launch {
+                hw.estadoHw.collect { _estadoHardware.value = it }
+            }
+        } else {
+            val previa = hwActual.configActual()
+            val cambioCan = previa.canBaudRate != config.canBaudRate ||
+                previa.canInterface != config.canInterface ||
+                previa.puertoControl != config.puertoControl ||
+                previa.canNodeId != config.canNodeId ||
+                previa.entradasPullMode != config.entradasPullMode ||
+                previa.entradasDebounceMs != config.entradasDebounceMs
+            SecureModules.giroController.configure(config)
+            if (cambioCan) {
+                viewModelScope.launch(Dispatchers.IO) {
+                    hwActual.reiniciarBusCan(config)
+                }
+            } else {
+                hwActual.actualizarConfiguracion(config)
+            }
+        }
+
+        GpsServiceManager.onNmeaLineDirect = { line ->
+            procesarLineaNmeaDirecta(line)
+        }
+        GpsServiceManager.start(getApplication(), GpsServiceManager.DEFAULT_GPS_PORT, config.gpsBaudRate)
+        iniciarBucleExtrapolacion()
+
+        gpsStreamJob?.cancel()
+        gpsStreamJob = viewModelScope.launch {
+            GpsServiceManager.nmeaLines.collect { line ->
+                if (_escuchandoNmea.value) {
+                    val lista = _trazasNmea.value.toMutableList()
+                    if (lista.size >= 50) lista.removeAt(0)
+                    lista.add(line)
+                    _trazasNmea.value = lista
+                }
+            }
+        }
+
+        imuStreamJob?.cancel()
+        imuStreamJob = viewModelScope.launch {
+            SecureModules.giroController.imuState.collect { imu ->
+                if (::gpsProcessor.isInitialized) {
+                    gpsProcessor.updateImu(imu.rollDeg, imu.pitchDeg, imu.calibrated)
+                }
+                hardwareIoService?.publicarEstado()
+            }
+        }
     }
 
     fun tienePermisosAlmacenamiento(): Boolean = repo.tienePermisosAlmacenamiento()
@@ -202,10 +336,6 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
             plantingEngine.eventoPlantar
                 .filter { it && _estado.value == EstadoApp.MARCHA }
                 .collect {
-                    _contadorPlantas.value++
-                    _patron.value?.let { p ->
-                        p.plantas = _contadorPlantas.value
-                    }
                     plantingEngine.confirmarPlantado()
                 }
         }
@@ -225,58 +355,89 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         _estado.value = EstadoApp.PAUSA
     }
 
+    private fun persistirPatronSiTieneNombre(patron: Patron) {
+        if (patron.nombre.isNotBlank()) {
+            viewModelScope.launch {
+                repo.guardarPatron(patron)
+            }
+        }
+    }
+
     fun capturarPuntoA() {
+        val actual = _patron.value ?: run {
+            _mensajeError.value = "Seleccione o cree un trabajo antes de definir los puntos A y B"
+            return
+        }
         val cinemaActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value
                            else return
         val punto = Punto(cinemaActual.utmX, cinemaActual.utmY, cinemaActual.huso)
-        val p = _patron.value ?: Patron()
-        p.fijarPuntoA(punto)
-        _patron.value = p
+        val base = actual.copy()
+        base.fijarPuntoA(punto)
+        _patron.value = base
         _estado.value = EstadoApp.PUNTO_A
+        persistirPatronSiTieneNombre(base)
     }
 
     fun capturarPuntoB() {
         val cinemaActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value
                            else return
         val punto = Punto(cinemaActual.utmX, cinemaActual.utmY, cinemaActual.huso)
-        val p = _patron.value ?: return
-        p.fijarPuntoB(punto)
-        _patron.value = p
+        val base = (_patron.value ?: return).copy()
+        base.fijarPuntoB(punto)
+        _patron.value = base
         _estado.value = EstadoApp.PAUSA
+        persistirPatronSiTieneNombre(base)
         actualizarMalla()
     }
 
     fun desplazarPasada() {
         val p = _patron.value ?: return
-        val c = _campo.value ?: return
         val cinema = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value else return
 
         val a = p.puntoA ?: return
         val b = p.puntoB ?: return
+        if (p.estado != Patron.EstadoPatron.CON_PUNTO_B) return
+
+        val anchoPasadas = _campo.value?.anchoPasadas?.takeIf { it > 0.0 } ?: 1.0
 
         val recta = Recta(a, b)
-        val posicionTractor = Punto(cinema.utmX, cinema.utmY)
-        val perpendicular = recta.perpendicularPunto(posicionTractor)
-
+        val posicionPlantado = Punto(cinema.utmX, cinema.utmY)
+        val perpendicular = recta.perpendicularPunto(posicionPlantado)
         val interseccion = recta.interseccionRectaPerpendicular(perpendicular) ?: return
-        val distancia = interseccion.distancia(posicionTractor)
-        val numeroPasadas = Math.round(distancia / c.anchoPasadas)
-        val desplazamiento = numeroPasadas * c.anchoPasadas
 
-        val r = Recta(a, b)
-        val nuevaRecta = r.paralelaADistancia(desplazamiento)
-        val nuevoA = nuevaRecta.puntoDeRectaMasCercano(a)
-        val nuevoB = nuevaRecta.puntoDeRectaMasCercano(b)
+        val vx = posicionPlantado.x - interseccion.x
+        val vy = posicionPlantado.y - interseccion.y
+        val dist = kotlin.math.hypot(vx, vy)
+        if (dist < 1e-9) return
 
-        p.fijarPuntoA(nuevoA)
-        p.fijarPuntoB(nuevoB)
-        _patron.value = p
+        val numeroPasadas = Math.round(dist / anchoPasadas)
+        val desplazamiento = dist - (numeroPasadas * anchoPasadas)
+
+        val nx = vx / dist
+        val ny = vy / dist
+        val dx = nx * desplazamiento
+        val dy = ny * desplazamiento
+
+        val nuevoA = Punto(a.x + dx, a.y + dy, a.huso)
+        val nuevoB = Punto(b.x + dx, b.y + dy, b.huso)
+
+        val actualizado = p.copy()
+        actualizado.fijarPuntoA(nuevoA)
+        actualizado.fijarPuntoB(nuevoB)
+        _patron.value = actualizado
+        persistirPatronSiTieneNombre(actualizado)
         actualizarMalla()
     }
 
     fun resetearPlantas() {
         _contadorPlantas.value = 0
-        _patron.value?.let { it.plantas = 0 }
+        _puntosPlantados.value = emptyList()
+        _patron.value?.let {
+            val actualizado = it.copy(plantas = 0)
+            actualizado.restaurarMatriz()
+            _patron.value = actualizado
+            persistirPatronSiTieneNombre(actualizado)
+        }
     }
 
     fun zoomMas() {
@@ -289,7 +450,28 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         actualizarMalla()
     }
 
-    // ── Procesado de datos NMEA ───────────────────────────────────────────────
+    // ── Procesado de datos NMEA (camino crítico síncrono en hilo GPS) ─────────
+
+    private fun procesarLineaNmeaDirecta(linea: String) {
+        if (!::gpsProcessor.isInitialized || !SecureModuleLoader.isSessionUnlocked()) return
+        when (val trama = SecureModules.nmeaParser.parsear(linea)) {
+            is TramaGGA -> {
+                LicenseManager.updateLastKnownGps(getApplication(), trama.data.latitud, trama.data.longitud)
+                gpsProcessor.procesarGga(trama.data)
+                actualizarMalla()
+            }
+            is TramaVTG -> gpsProcessor.procesarVtg(trama.velocidadKm, trama.rumboVerdadero)
+            is TramaHDT -> gpsProcessor.procesarHdt(trama.heading)
+            is TramaRMC -> {
+                trama.utcMillis?.let { utcMs ->
+                    LicenseManager.getInstance(getApplication()).updateGpsTime(utcMs)
+                }
+                LicenseManager.updateLastKnownGps(getApplication(), trama.latitud, trama.longitud)
+                gpsProcessor.procesarRmc(trama.velocidadKm, trama.rumbo, trama.timeMs)
+            }
+            else -> Unit
+        }
+    }
 
     fun procesarLineaNmea(linea: String) {
         if (_escuchandoNmea.value) {
@@ -298,35 +480,85 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
             lista.add(linea)
             _trazasNmea.value = lista
         }
-        if (!::gpsProcessor.isInitialized || !SecureModuleLoader.isSessionUnlocked()) return
         viewModelScope.launch(Dispatchers.Default) {
-            when (val trama = SecureModules.nmeaParser.parsear(linea)) {
-                is TramaGGA -> {
-                    LicenseManager.updateLastKnownGps(getApplication(), trama.data.latitud, trama.data.longitud)
-                    gpsProcessor.procesarGga(trama.data)
-                    actualizarMalla()
-                }
-                is TramaVTG -> gpsProcessor.procesarVtg(trama.velocidadKm, trama.rumboVerdadero)
-                is TramaHDT -> gpsProcessor.procesarHdt(trama.heading)
-                is TramaRMC -> {
-                    trama.utcMillis?.let { utcMs ->
-                        LicenseManager.getInstance(getApplication()).updateGpsTime(utcMs)
-                    }
-                    LicenseManager.updateLastKnownGps(getApplication(), trama.latitud, trama.longitud)
-                }
-                else -> Unit
-            }
+            procesarLineaNmeaDirecta(linea)
         }
     }
 
+    private fun iniciarBucleExtrapolacion() {
+        if (extrapolationRunning.getAndSet(true)) return
+        val thread = Thread({
+            runCatching {
+                android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_URGENT_AUDIO)
+            }
+            while (extrapolationRunning.get()) {
+                val cfg = _configuracion.value
+                val intervalMs = (100L / (cfg.extrapolacionPuntos.coerceIn(1, 20) + 1)).coerceIn(5L, 50L)
+                if (_estado.value == EstadoApp.MARCHA &&
+                    cfg.extrapolacionNmea &&
+                    ::gpsProcessor.isInitialized &&
+                    ::plantingEngine.isInitialized &&
+                    SecureModuleLoader.isSessionUnlocked()
+                ) {
+                    if (gpsProcessor.extrapolarPosicion(System.currentTimeMillis())) {
+                        evaluarDisparoExtrapolado()
+                    }
+                }
+                try {
+                    Thread.sleep(intervalMs)
+                } catch (_: InterruptedException) {
+                    break
+                }
+            }
+        }, "GpsExtrapolationThread").apply { isDaemon = true }
+        extrapolationThread = thread
+        thread.start()
+    }
+
+    private fun evaluarDisparoExtrapolado() {
+        val p = _patron.value ?: return
+        val c = _campo.value ?: return
+        val plant = _plantadora.value ?: Plantadora()
+        if (p.estado != Patron.EstadoPatron.CON_PUNTO_B) return
+        val mallaActual = _malla.value
+        if (mallaActual.isEmpty()) return
+
+        val cinema = gpsProcessor.estado.value
+        scratchPuntoExtrapolado.x = cinema.utmX
+        scratchPuntoExtrapolado.y = cinema.utmY
+        p.transformarPunto(scratchPuntoExtrapolado)
+        _puntoLocal.value = Punto(scratchPuntoExtrapolado)
+
+        plantingEngine.actualizarPosicion(
+            puntoActual = scratchPuntoExtrapolado,
+            velocidad = cinema.velocidad,
+            inclinacion = cinema.inclinacion,
+            malla = mallaActual,
+            plantadora = plant,
+            campo = c,
+            retardo2 = plantingEngine.retardo2sensor,
+            correccionGps = cinema.fixQuality == FixQuality.DGPS ||
+                cinema.fixQuality == FixQuality.RTK ||
+                cinema.fixQuality == FixQuality.OMNI,
+            usarEjePatron = true
+        )
+    }
+
     private fun actualizarMalla() {
+        if (!SecureModuleLoader.isSessionUnlocked()) return
         val p = _patron.value ?: return
         val c = _campo.value ?: return
         if (p.estado != Patron.EstadoPatron.CON_PUNTO_B) return
 
-        val cinema = gpsProcessor.estado.value
-        val puntoLocal = Punto(cinema.utmX, cinema.utmY)
-        p.transformarPunto(puntoLocal)
+        val tieneFix = ::gpsProcessor.isInitialized &&
+            gpsProcessor.estado.value.fixQuality != FixQuality.INVALIDO
+        val puntoLocal = if (tieneFix) {
+            val cinema = gpsProcessor.estado.value
+            Punto(cinema.utmX, cinema.utmY).also { p.transformarPunto(it) }
+        } else {
+            Punto(0.0, 0.0)
+        }
+        _puntoLocal.value = Punto(puntoLocal)
 
         val zoomVal = _zoom.value
         val anchoPx = 420.0
@@ -343,8 +575,9 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         )
         _malla.value = malla
 
-        if (_estado.value == EstadoApp.MARCHA) {
-            val plant = _plantadora.value ?: return
+        if (tieneFix && ::plantingEngine.isInitialized) {
+            val cinema = gpsProcessor.estado.value
+            val plant = _plantadora.value ?: Plantadora()
             plantingEngine.actualizarPosicion(
                 puntoActual    = puntoLocal,
                 velocidad      = cinema.velocidad,
@@ -355,7 +588,8 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
                 retardo2       = plantingEngine.retardo2sensor,
                 correccionGps  = cinema.fixQuality == FixQuality.DGPS ||
                                  cinema.fixQuality == FixQuality.RTK  ||
-                                 cinema.fixQuality == FixQuality.OMNI
+                                 cinema.fixQuality == FixQuality.OMNI,
+                usarEjePatron  = true
             )
         }
     }
@@ -381,7 +615,14 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     fun seleccionarPatron(nombre: String) = viewModelScope.launch {
         val p = repo.leerPatron("$nombre.json")
         _patron.value = p
-        p?.let { _contadorPlantas.value = it.plantas }
+        p?.let {
+            _contadorPlantas.value = it.plantas
+            _estado.value = when (it.estado) {
+                Patron.EstadoPatron.CON_PUNTO_B -> EstadoApp.PAUSA
+                Patron.EstadoPatron.CON_PUNTO_A -> EstadoApp.PUNTO_A
+                Patron.EstadoPatron.INICIAL -> EstadoApp.REPOSO
+            }
+        }
         _configuracion.value = _configuracion.value.copy(patronActivo = nombre)
         repo.guardarConfiguracion(_configuracion.value)
         actualizarMalla()
@@ -389,6 +630,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     fun guardarPatron(nombre: String) = viewModelScope.launch {
         val p = (_patron.value ?: Patron()).copy(nombre = nombre)
+        p.restaurarMatriz()
         _patron.value = p
         repo.guardarPatron(p)
         _configuracion.value = _configuracion.value.copy(patronActivo = nombre)
@@ -406,7 +648,9 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         val pl = repo.leerPlantadora("$nombre.json")
         _plantadora.value = pl
         if (::gpsProcessor.isInitialized) {
-            pl?.let { gpsProcessor.alturaMastil = it.altura }
+            pl?.let {
+                gpsProcessor.setPlantingOffset(it.desplazamientoX, it.desplazamientoY, it.desplazamientoZ)
+            }
         }
         _configuracion.value = _configuracion.value.copy(plantadoraActiva = nombre)
         repo.guardarConfiguracion(_configuracion.value)
@@ -415,7 +659,11 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     fun guardarPlantadora(plantadora: Plantadora) = viewModelScope.launch {
         _plantadora.value = plantadora
         if (::gpsProcessor.isInitialized) {
-            gpsProcessor.alturaMastil = plantadora.altura
+            gpsProcessor.setPlantingOffset(
+                plantadora.desplazamientoX,
+                plantadora.desplazamientoY,
+                plantadora.desplazamientoZ
+            )
         }
         repo.guardarPlantadora(plantadora)
         _configuracion.value = _configuracion.value.copy(plantadoraActiva = plantadora.nombre)
@@ -453,9 +701,56 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun guardarConfiguracion(config: Configuracion) = viewModelScope.launch {
+        val previa = _configuracion.value
+        val cambioCan = previa.canBaudRate != config.canBaudRate ||
+            previa.canInterface != config.canInterface ||
+            previa.puertoControl != config.puertoControl ||
+            previa.canNodeId != config.canNodeId ||
+            previa.entradasPullMode != config.entradasPullMode ||
+            previa.entradasDebounceMs != config.entradasDebounceMs
+        val cambioGps = previa.gpsBaudRate != config.gpsBaudRate
         _configuracion.value = config
         soundManager.habilitado = config.sonidoHabilitado
+        if (::gpsProcessor.isInitialized) {
+            gpsProcessor.actualizarConfiguracion(config)
+        }
+        if (::plantingEngine.isInitialized) {
+            plantingEngine.actualizarConfiguracion(config)
+        }
+        if (SecureModuleLoader.isSessionUnlocked()) {
+            SecureModules.giroController.configure(config)
+        }
         repo.guardarConfiguracion(config)
+        if ((cambioGps || !GpsServiceManager.isRunning() || !GpsServiceManager.portOpen.value) &&
+            !GpsServiceManager.simulatingFile.value
+        ) {
+            withContext(Dispatchers.IO) {
+                GpsServiceManager.start(
+                    getApplication(),
+                    GpsServiceManager.DEFAULT_GPS_PORT,
+                    config.gpsBaudRate
+                )
+            }
+        }
+        val hw = hardwareIoService
+        if (cambioCan) {
+            if (hw != null) {
+                hw.reiniciarBusCan(config)
+            } else {
+                val iface = config.puertoControl.trim()
+                    .takeIf { it.startsWith("can", ignoreCase = true) }
+                    ?: config.canInterface.ifBlank { "can0" }
+                withContext(Dispatchers.IO) {
+                    CanBaudRateBroadcast.enviar(
+                        context = getApplication(),
+                        interfaceName = iface,
+                        baudRate = config.canBaudRate
+                    )
+                }
+            }
+        } else {
+            hw?.actualizarConfiguracion(config)
+        }
     }
 
     fun actualizarPatron(p: Patron) = viewModelScope.launch {
@@ -478,10 +773,26 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         _escuchandoNmea.value = !_escuchandoNmea.value
     }
 
+    /** Inicia la simulación de coordenadas NMEA desde un fichero de texto a 10 Hz */
+    fun simularFicheroGps(uri: Uri) {
+        GpsServiceManager.onNmeaLineDirect = { line ->
+            procesarLineaNmeaDirecta(line)
+        }
+        GpsServiceManager.start(getApplication(), uri.toString())
+    }
+
+    /** Detiene la simulación desde fichero y vuelve al puerto serie GPS configurado */
+    fun detenerSimulacionFicheroGps() {
+        val cfg = _configuracion.value
+        GpsServiceManager.stop(getApplication())
+        GpsServiceManager.start(getApplication(), GpsServiceManager.DEFAULT_GPS_PORT, cfg.gpsBaudRate)
+    }
+
     /** Pulso de prueba manual para el motor de plantado (BOTON_MOTOR) */
     fun testMotor() {
+        val pl = _plantadora.value ?: Plantadora(tiempo = true, tiempoApertura = 0.2)
         if (::plantingEngine.isInitialized) {
-            plantingEngine.dispararManual()
+            hardwareIoService?.activarValvulaInmediata(pl, plantingEngine)
         }
         _contadorPlantas.value++
         _patron.value?.let { it.plantas = _contadorPlantas.value }
@@ -489,28 +800,50 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     /** Prueba manual del desplazador izquierdo (BOTON_TEST_IZQ) */
     fun testDesplazadorIzq(activo: Boolean) {
-        _estadoHardware.value = _estadoHardware.value.copy(desplazadorIzq = activo)
+        hardwareIoService?.testManualDesplazadorIzq(activo)
     }
 
     /** Prueba manual del desplazador derecho (BOTON_TEST_DCHA) */
     fun testDesplazadorDer(activo: Boolean) {
-        _estadoHardware.value = _estadoHardware.value.copy(desplazadorDer = activo)
+        hardwareIoService?.testManualDesplazadorDer(activo)
     }
 
-    /** Calibración de cero del eje longitudinal (BOTON_ZERO_LONGITUDINAL) */
-    fun calibrarZeroLongitudinal() = viewModelScope.launch {
-        val actual = estadoCinematico.value.inclinacionLongitudinal.toFloat()
-        val nuevaCfg = _configuracion.value.copy(longitudinalCero = actual)
-        _configuracion.value = nuevaCfg
-        repo.guardarConfiguracion(nuevaCfg)
-    }
-
-    /** Calibración de cero del eje transversal (BOTON_ZERO_TRANSVERSAL) */
-    fun calibrarZeroTransversal() = viewModelScope.launch {
-        val actual = estadoCinematico.value.inclinacionTransversal.toFloat()
-        val nuevaCfg = _configuracion.value.copy(transversalCero = actual)
-        _configuracion.value = nuevaCfg
-        repo.guardarConfiguracion(nuevaCfg)
+    /** Calibración estática del inclinómetro IMU por CANbus (recoge muestras en parado) */
+    fun calibrarImuEstatico() {
+        if (!SecureModuleLoader.isSessionUnlocked() || _calibrandoImu.value) return
+        _calibrandoImu.value = true
+        viewModelScope.launch(Dispatchers.Default) {
+            try {
+                val giro = SecureModules.giroController
+                val muestras = mutableListOf<IMUData>()
+                val pos = _configuracion.value.imuPosition
+                val job = launch {
+                    giro.imuState.collect { st ->
+                        muestras.add(giro.rotateZ(st.raw, pos))
+                    }
+                }
+                withTimeoutOrNull(3000L) {
+                    while (muestras.size < 50) {
+                        delay(20L)
+                    }
+                }
+                job.cancel()
+                if (muestras.isNotEmpty()) {
+                    giro.calibrateStatic(muestras)
+                    val perfil = giro.exportCalibration()
+                    val nuevaCfg = _configuracion.value.copy(
+                        imuCalibStatus = IMUCalibStatus.CALIBRATED,
+                        imuCalibrationProfile = perfil
+                    )
+                    _configuracion.value = nuevaCfg
+                    repo.guardarConfiguracion(nuevaCfg)
+                } else {
+                    _mensajeError.value = "No se recibieron datos del inclinómetro CANbus para calibrar."
+                }
+            } finally {
+                _calibrandoImu.value = false
+            }
+        }
     }
 
     /** Verifica el PIN ingresado contra la clave de configuración (default 2468) */
@@ -522,6 +855,14 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     fun limpiarError() { _mensajeError.value = null }
 
     override fun onCleared() {
+        extrapolationRunning.set(false)
+        extrapolationThread?.interrupt()
+        extrapolationThread = null
+        GpsServiceManager.onNmeaLineDirect = null
+        gpsStreamJob?.cancel()
+        imuStreamJob?.cancel()
+        GpsServiceManager.stop(getApplication())
+        hardwareIoService?.cerrar()
         super.onCleared()
     }
 }

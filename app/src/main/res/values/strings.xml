@@ -126,4 +126,20 @@
     <!-- Teclados -->
     <string name="teclado_titulo_numerico">Teclado numérico</string>
     <string name="teclado_titulo_alfanumerico">Teclado</string>
+
+    <!-- Aviso de responsabilidad -->
+    <string name="aviso_titulo">Aviso de responsabilidad</string>
+    <string name="aviso_intro">Lee este aviso antes de usar PLANTADORA, de AGROCONTROL TECHNOLOGIES SL (en adelante, AGC).</string>
+    <string name="aviso_p1"><b>1. Formación.</b> El propietario del vehículo debe asegurarse de que todas las personas que lo usen han recibido formación y conocen el funcionamiento del sistema.</string>
+    <string name="aviso_p2"><b>2. Conductor.</b> PLANTADORA es una ayuda y no sustituye al conductor, que debe:</string>
+    <string name="aviso_p2_b1">• Permanecer en la cabina, atento y listo mientras la plantadora esté activada.</string>
+    <string name="aviso_p2_b2">• Desactivar la plantadora antes de salir de la cabina, con el vehículo parado y al terminar el trabajo.</string>
+    <string name="aviso_p2_b3">• Operar con precaución si hay personas, animales u obstáculos cerca, en caminos y vías públicas, y ante cualquier peligro.</string>
+    <string name="aviso_p3"><b>3. Señal GNSS y correcciones.</b> La posición depende de los satélites y de las correcciones, que pueden fallar o perder precisión por el terreno, los árboles, los edificios, el tiempo o las interferencias. AGC no se responsabiliza de los errores o cortes de esos servicios, que son ajenos a AGC.</string>
+    <string name="aviso_p4"><b>4. Cobertura de telefonía.</b> Las correcciones por internet y los mapas necesitan conexión, que depende de tu operador. AGC no se responsabiliza de la falta de cobertura ni de sus cortes.</string>
+    <string name="aviso_p6"><b>5. Mal uso.</b> AGC no se responsabiliza de los daños causados por un uso indebido, por datos o medidas mal introducidos, por falta de mantenimiento, ni por instalaciones, reparaciones o modificaciones no autorizadas.</string>
+    <string name="aviso_p7"><b>6. Alcance.</b> Este aviso no excluye las responsabilidades que la ley no permite excluir ni limita los derechos que te reconoce.</string>
+    <string name="aviso_footer">Al pulsar «Aceptar» confirmas que has leído y entendido este aviso, que vas a cumplirlo y que tienes la formación necesaria para usar el sistema. Si pulsas «Rechazar», la aplicación se cierra.</string>
+    <string name="aviso_rechazar">Rechazar</string>
+    <string name="aviso_aceptar">Aceptar</string>
 </resources>
