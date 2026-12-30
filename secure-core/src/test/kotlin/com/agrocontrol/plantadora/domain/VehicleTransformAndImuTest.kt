@@ -8,6 +8,7 @@ import com.agrocontrol.plantadora.domain.engine.PlantingEngine
 import com.agrocontrol.plantadora.domain.engine.VehicleTransform
 import com.agrocontrol.plantadora.domain.model.Campo
 import com.agrocontrol.plantadora.domain.model.Configuracion
+import com.agrocontrol.plantadora.domain.model.EstadoPlantado
 import com.agrocontrol.plantadora.domain.model.FixQuality
 import com.agrocontrol.plantadora.domain.model.GgaData
 import com.agrocontrol.plantadora.domain.model.IMUData
@@ -458,6 +459,61 @@ class VehicleTransformAndImuTest {
         assertEquals(3.0, st.inclinacionTransversal, 1e-6)
         assertEquals(4.0, st.inclinacionLongitudinal, 1e-6)
         assertEquals(5.0, st.inclGrados, 1e-6)
+    }
+
+    @Test
+    fun `PlantingEngine resetSeguimiento clears tracking state and preserves retardo2sensor`() {
+        val cfg = Configuracion(plantarConDgps = true)
+        val engine = PlantingEngine(cfg)
+        val plantadora = Plantadora(tiempo = true, tiempoApertura = 0.1, pulsoTiempo = 0.0)
+        val campo = Campo(anchoPasadas = 1.0, distanciaPlantas = 1.0, histeresis = 0.3)
+        val malla = listOf(Punto(0.0, 1.0))
+
+        var disparos = 0
+        engine.onDisparoInmediato = { disparos++ }
+        engine.retardo2sensor = 0.25
+
+        // First job: pass (0.0, 1.0) and trigger once
+        var y = 0.5
+        while (y <= 1.31) {
+            engine.actualizarPosicion(
+                puntoActual = Punto(0.0, y),
+                velocidad = 3.6,
+                inclinacion = 1.0,
+                malla = malla,
+                plantadora = plantadora,
+                campo = campo,
+                retardo2 = 0.0,
+                correccionGps = true
+            )
+            y += 0.1
+        }
+        assertEquals(1, disparos)
+        assertEquals(true, engine.eventoPlantar.value)
+
+        // Reset tracking for a new job
+        engine.resetSeguimiento()
+
+        assertEquals(false, engine.eventoPlantar.value)
+        assertEquals(EstadoPlantado(), engine.estadoPlantado.value)
+        assertEquals(0.25, engine.retardo2sensor, 1e-6)
+
+        // New job: same local coordinate (0.0, 1.0) must trigger again
+        y = 0.5
+        while (y <= 1.31) {
+            engine.actualizarPosicion(
+                puntoActual = Punto(0.0, y),
+                velocidad = 3.6,
+                inclinacion = 1.0,
+                malla = malla,
+                plantadora = plantadora,
+                campo = campo,
+                retardo2 = 0.0,
+                correccionGps = true
+            )
+            y += 0.1
+        }
+        assertEquals(2, disparos)
     }
 
     private fun assertTrueInRange(value: Double, min: Double, max: Double) {

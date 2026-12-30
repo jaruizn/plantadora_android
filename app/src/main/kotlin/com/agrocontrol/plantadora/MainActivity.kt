@@ -417,7 +417,7 @@ class MainActivity : AppCompatActivity() {
         t.btnAnadir.setOnClickListener {
             DialogsManager.mostrarTecladoAlfanumerico(
                 context = this,
-                valorInicial = viewModel.patron.value?.nombre ?: ""
+                valorInicial = ""
             ) { nuevoNombre ->
                 if (nuevoNombre.isNotBlank()) viewModel.guardarPatron(nuevoNombre)
             }
@@ -877,6 +877,9 @@ class MainActivity : AppCompatActivity() {
                 // Malla de puntos
                 launch {
                     viewModel.malla.collect { malla ->
+                        if (malla.isEmpty()) {
+                            binding.tabTrabajoView.barraLucesLed.desviacionCm = 0.0
+                        }
                         val cinema = viewModel.estadoCinematico.value
                         val mat = buildPanelMatrix(cinema)
                         actualizarPanelIzquierdo(cinema, malla, mat)

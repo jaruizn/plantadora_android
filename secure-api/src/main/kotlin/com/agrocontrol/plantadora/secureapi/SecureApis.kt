@@ -97,6 +97,8 @@ interface PlantingEngineApi {
 
     fun dispararManual()
     fun confirmarPlantado()
+    /** Reinicia el estado de seguimiento de posición y objetivos sin afectar la calibración del actuador */
+    fun resetSeguimiento()
 
     fun actualizarEstadoActuador(
         entrada1: Boolean,

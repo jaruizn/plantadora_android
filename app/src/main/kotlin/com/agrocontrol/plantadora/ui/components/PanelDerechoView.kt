@@ -180,7 +180,7 @@ class PanelDerechoView @JvmOverloads constructor(
 
         // ── Distancia al punto más cercano (actualizada ~4 Hz para legibilidad) ──
         val now = System.currentTimeMillis()
-        if (now - lastDistUpdateMs >= 250L) {
+        if (distMinPunto == Double.MAX_VALUE || now - lastDistUpdateMs >= 250L) {
             val distMostrar = if (distMinPunto < Double.MAX_VALUE) distMinPunto else 0.0
             distTextoCache = "%.2f m".format(distMostrar)
             lastDistUpdateMs = now

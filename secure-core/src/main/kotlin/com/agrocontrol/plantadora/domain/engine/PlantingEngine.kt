@@ -255,6 +255,27 @@ class PlantingEngine(
         _eventoPlantar.value = false
     }
 
+    /** Reinicia el seguimiento de posición/objetivos para comenzar un trabajo nuevo sin perder retardo2sensor */
+    override fun resetSeguimiento() {
+        synchronized(engineLock) {
+            puntoCercano = null
+            ultimoObjetivo = null
+            ultimoPuntoDisparado = null
+            distanciaMin = Double.MAX_VALUE
+            flag = false
+            seEstabaAcercando = false
+            prevPasoX = 0.0
+            prevPasoY = 0.0
+            accumPasoY = 0.25
+            sentidoY = 1.0
+            scratchPuntoAnterior.x = 0.0
+            scratchPuntoAnterior.y = 0.0
+            hasPuntoAnterior = false
+            _eventoPlantar.value = false
+            _estadoPlantado.value = EstadoPlantado()
+        }
+    }
+
     override fun actualizarConfiguracion(configuracion: com.agrocontrol.plantadora.domain.model.Configuracion) {
         synchronized(engineLock) {
             this.configuracion = configuracion

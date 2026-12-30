@@ -630,9 +630,17 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun guardarPatron(nombre: String) = viewModelScope.launch {
-        val p = (_patron.value ?: Patron()).copy(nombre = nombre)
-        p.restaurarMatriz()
+        val p = Patron(nombre = nombre)
         _patron.value = p
+        _estado.value = EstadoApp.REPOSO
+        _contadorPlantas.value = 0
+        _puntoLocal.value = Punto(0.0, 0.0)
+        _puntosPlantados.value = emptyList()
+        _estadoPlantado.value = EstadoPlantado()
+        if (::plantingEngine.isInitialized) {
+            plantingEngine.resetSeguimiento()
+        }
+        _malla.value = emptyList()
         repo.guardarPatron(p)
         _configuracion.value = _configuracion.value.copy(patronActivo = nombre)
         repo.guardarConfiguracion(_configuracion.value)
