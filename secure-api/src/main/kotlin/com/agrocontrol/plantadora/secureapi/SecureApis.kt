@@ -92,7 +92,8 @@ interface PlantingEngineApi {
         campo: Campo,
         retardo2: Double,
         correccionGps: Boolean,
-        usarEjePatron: Boolean = false
+        usarEjePatron: Boolean = false,
+        rumboGrados: Double? = null
     )
 
     fun dispararManual()

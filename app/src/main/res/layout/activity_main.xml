@@ -107,7 +107,7 @@
         <LinearLayout
             android:id="@+id/layoutBotoneraDerecha"
             android:layout_width="82dp"
-            android:layout_height="350dp"
+            android:layout_height="438dp"
             android:background="#1E272C"
             android:gravity="center_horizontal"
             android:orientation="vertical"
@@ -164,6 +164,24 @@
                 android:textSize="11sp"
                 android:textStyle="bold"
                 app:icon="@drawable/ic_coordenadas"
+                app:iconGravity="textTop"
+                app:iconSize="48dp" />
+
+            <!-- IMPORTAR MALLA XYZ -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnImportarXyz"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:backgroundTint="#37474F"
+                android:insetTop="2dp"
+                android:insetBottom="2dp"
+                android:padding="0dp"
+                android:text="@string/btn_xyz_short"
+                android:textColor="#FFFFFF"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                app:icon="@drawable/ic_importar_xyz"
                 app:iconGravity="textTop"
                 app:iconSize="48dp" />
 

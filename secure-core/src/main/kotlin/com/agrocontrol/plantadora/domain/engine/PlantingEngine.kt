@@ -1,6 +1,12 @@
 package com.agrocontrol.plantadora.domain.engine
 
-import com.agrocontrol.plantadora.domain.model.*
+import com.agrocontrol.plantadora.domain.model.Calculos
+import com.agrocontrol.plantadora.domain.model.Campo
+import com.agrocontrol.plantadora.domain.model.EstadoPlantado
+import com.agrocontrol.plantadora.domain.model.Matrix2D
+import com.agrocontrol.plantadora.domain.model.Plantadora
+import com.agrocontrol.plantadora.domain.model.Punto
+import com.agrocontrol.plantadora.domain.model.Recta
 import com.agrocontrol.plantadora.secureapi.PlantingEngineApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -94,7 +100,8 @@ class PlantingEngine(
         campo: Campo,
         retardo2: Double,
         correccionGps: Boolean,
-        usarEjePatron: Boolean
+        usarEjePatron: Boolean,
+        rumboGrados: Double?
     ) {
         synchronized(engineLock) {
             val anterior = if (hasPuntoAnterior) scratchPuntoAnterior else null
@@ -136,7 +143,16 @@ class PlantingEngine(
             // ── Desviación lateral (cross-track error) ────────────────────────────
             val distanciaRect: Double
             val posicion: Double
-            if (usarEjePatron) {
+            if (rumboGrados != null) {
+                // Desplazamiento lateral necesario para pasar por el punto más cercano
+                // perpendicular a la línea del rumbo actual (0°=Norte, 90°=Este; + = derecha).
+                val rad = rumboGrados * (kotlin.math.PI / 180.0)
+                val dx = cercano.x - puntoActual.x
+                val dy = cercano.y - puntoActual.y
+                val desplDerecha = dx * kotlin.math.cos(rad) - dy * kotlin.math.sin(rad)
+                distanciaRect = abs(desplDerecha)
+                posicion = desplDerecha
+            } else if (usarEjePatron) {
                 // En coordenadas locales del patrón, cada pasada es paralela al eje Y (X = cercano.x).
                 // Medir respecto al eje del surco evita picos y cambios de signo por ruido angular de pasos cortos.
                 if (anterior != null && abs(pasoY) > 1e-6) {

@@ -10,14 +10,39 @@ import com.agrocontrol.plantadora.data.hardware.CanBaudRateBroadcast
 import com.agrocontrol.plantadora.data.hardware.GpsServiceManager
 import com.agrocontrol.plantadora.data.hardware.HardwareIoService
 import com.agrocontrol.plantadora.data.repository.PerfilesRepository
-import com.agrocontrol.plantadora.domain.model.*
+import com.agrocontrol.plantadora.domain.IndiceEspacialXyz
+import com.agrocontrol.plantadora.domain.MallaXyz
+import com.agrocontrol.plantadora.domain.model.Campo
+import com.agrocontrol.plantadora.domain.model.Configuracion
+import com.agrocontrol.plantadora.domain.model.EstadoCinematico
+import com.agrocontrol.plantadora.domain.model.EstadoHardware
+import com.agrocontrol.plantadora.domain.model.EstadoPlantado
+import com.agrocontrol.plantadora.domain.model.FixQuality
+import com.agrocontrol.plantadora.domain.model.GgaData
+import com.agrocontrol.plantadora.domain.model.IMUCalibStatus
+import com.agrocontrol.plantadora.domain.model.IMUData
+import com.agrocontrol.plantadora.domain.model.Patron
+import com.agrocontrol.plantadora.domain.model.Plantadora
+import com.agrocontrol.plantadora.domain.model.Punto
+import com.agrocontrol.plantadora.domain.model.Recta
+import com.agrocontrol.plantadora.domain.model.TramaGGA
+import com.agrocontrol.plantadora.domain.model.TramaHDT
+import com.agrocontrol.plantadora.domain.model.TramaRMC
+import com.agrocontrol.plantadora.domain.model.TramaVTG
 import com.agrocontrol.plantadora.secureapi.GpsProcessorApi
 import com.agrocontrol.plantadora.secureapi.PlantingEngineApi
 import com.agrocontrol.plantadora.secureapi.SecureModules
 import com.agrocontrol.plantadora.security.LicenseManager
 import com.agrocontrol.plantadora.security.SecureModuleLoader
-import kotlinx.coroutines.*
-import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -114,8 +139,16 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     private val _puntosPlantados = MutableStateFlow<List<Punto>>(emptyList())
     val puntosPlantados: StateFlow<List<Punto>> = _puntosPlantados
 
+    private val _modoMallaXyz = MutableStateFlow(false)
+    val modoMallaXyz: StateFlow<Boolean> = _modoMallaXyz
+
+    @Volatile private var indiceXyz: IndiceEspacialXyz? = null
+
     private val _mensajeError = MutableStateFlow<String?>(null)
     val mensajeError: StateFlow<String?> = _mensajeError
+
+    private val _mensajeInfo = MutableStateFlow<String?>(null)
+    val mensajeInfo: StateFlow<String?> = _mensajeInfo
 
     private var fixPrevio: FixQuality = FixQuality.INVALIDO
     private var monitorAudioJob: Job? = null
@@ -153,12 +186,14 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
             repo.leerPatron(config.patronActivo + ".json")
         } else null
         _patron.value = patronCargado
+        val tieneXyz = cargarMallaXyzDePatron(patronCargado)
         patronCargado?.let {
             _contadorPlantas.value = it.plantas
-            _estado.value = when (it.estado) {
-                Patron.EstadoPatron.CON_PUNTO_B -> EstadoApp.PAUSA
-                Patron.EstadoPatron.CON_PUNTO_A -> EstadoApp.PUNTO_A
-                Patron.EstadoPatron.INICIAL -> EstadoApp.REPOSO
+            _estado.value = when {
+                tieneXyz -> EstadoApp.PAUSA
+                it.estado == Patron.EstadoPatron.CON_PUNTO_B -> EstadoApp.PAUSA
+                it.estado == Patron.EstadoPatron.CON_PUNTO_A -> EstadoApp.PUNTO_A
+                else -> EstadoApp.REPOSO
             }
         }
         _plantadora.value = if (config.plantadoraActiva.isNotBlank()) {
@@ -345,7 +380,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     // ── Acciones de la máquina de estados ────────────────────────────────────
 
     fun comenzar() {
-        if (_patron.value?.estado == Patron.EstadoPatron.CON_PUNTO_B) {
+        if (_patron.value?.estado == Patron.EstadoPatron.CON_PUNTO_B || _modoMallaXyz.value) {
             _estado.value = EstadoApp.MARCHA
         } else {
             _mensajeError.value = getApplication<Application>().getString(R.string.err_definir_ab)
@@ -364,15 +399,78 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
+    private suspend fun cargarMallaXyzDePatron(patron: Patron?): Boolean {
+        val fichero = patron?.ficheroMallaXyz?.takeIf { it.isNotBlank() }
+        if (fichero == null) {
+            indiceXyz = null
+            _modoMallaXyz.value = false
+            return false
+        }
+        val husoActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value.huso else 0
+        val puntos = repo.leerMallaXyz(fichero, husoActual)
+        return if (puntos.isNotEmpty()) {
+            indiceXyz = IndiceEspacialXyz(puntos)
+            _modoMallaXyz.value = true
+            true
+        } else {
+            indiceXyz = null
+            _modoMallaXyz.value = false
+            false
+        }
+    }
+
+    fun importarMallaXyz(uri: Uri) = viewModelScope.launch {
+        val actual = _patron.value ?: run {
+            _mensajeError.value = getApplication<Application>().getString(R.string.err_seleccionar_trabajo_xyz)
+            return@launch
+        }
+        val husoActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value.huso else 0
+        val lineas = repo.leerLineasDesdeUri(uri)
+        val puntos = withContext(Dispatchers.Default) {
+            MallaXyz.parsearLineas(lineas.asSequence(), husoActual)
+        }
+        if (puntos.isEmpty()) {
+            _mensajeError.value = getApplication<Application>().getString(R.string.err_fichero_xyz_vacio)
+            return@launch
+        }
+        val nombreArchivo = "${actual.nombre}.xyz"
+        if (actual.nombre.isNotBlank()) {
+            repo.guardarMallaXyz(nombreArchivo, puntos)
+        }
+        val nuevoPatron = Patron(
+            nombre = actual.nombre,
+            ficheroMallaXyz = if (actual.nombre.isNotBlank()) nombreArchivo else null
+        )
+        indiceXyz = withContext(Dispatchers.Default) { IndiceEspacialXyz(puntos) }
+        _modoMallaXyz.value = true
+        _patron.value = nuevoPatron
+        _estado.value = EstadoApp.PAUSA
+        _contadorPlantas.value = 0
+        _puntoLocal.value = Punto(0.0, 0.0)
+        _puntosPlantados.value = emptyList()
+        _estadoPlantado.value = EstadoPlantado()
+        if (::plantingEngine.isInitialized) {
+            plantingEngine.resetSeguimiento()
+        }
+        _malla.value = emptyList()
+        persistirPatronSiTieneNombre(nuevoPatron)
+        actualizarMalla()
+        _mensajeInfo.value = getApplication<Application>().getString(
+            R.string.info_malla_xyz_importada_fmt,
+            puntos.size
+        )
+    }
+
     fun capturarPuntoA() {
         val actual = _patron.value ?: run {
             _mensajeError.value = getApplication<Application>().getString(R.string.err_seleccionar_trabajo_ab)
             return
         }
+        if (_modoMallaXyz.value || !actual.ficheroMallaXyz.isNullOrBlank()) return
         val cinemaActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value
                            else return
-        val punto = Punto(cinemaActual.utmX, cinemaActual.utmY, cinemaActual.huso)
         val base = actual.copy()
+        val punto = Punto(cinemaActual.utmX, cinemaActual.utmY, cinemaActual.huso)
         base.fijarPuntoA(punto)
         _patron.value = base
         _estado.value = EstadoApp.PUNTO_A
@@ -380,10 +478,12 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun capturarPuntoB() {
+        val actual = _patron.value ?: return
+        if (_modoMallaXyz.value || !actual.ficheroMallaXyz.isNullOrBlank()) return
         val cinemaActual = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value
                            else return
         val punto = Punto(cinemaActual.utmX, cinemaActual.utmY, cinemaActual.huso)
-        val base = (_patron.value ?: return).copy()
+        val base = actual.copy()
         base.fijarPuntoB(punto)
         _patron.value = base
         _estado.value = EstadoApp.PAUSA
@@ -392,6 +492,7 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun desplazarPasada() {
+        if (_modoMallaXyz.value || !_patron.value?.ficheroMallaXyz.isNullOrBlank()) return
         val p = _patron.value ?: return
         val cinema = if (::gpsProcessor.isInitialized) gpsProcessor.estado.value else return
 
@@ -517,16 +618,45 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     }
 
     private fun evaluarDisparoExtrapolado() {
-        val p = _patron.value ?: return
-        val c = _campo.value ?: return
-        val plant = _plantadora.value ?: Plantadora()
-        if (p.estado != Patron.EstadoPatron.CON_PUNTO_B) return
         val mallaActual = _malla.value
         if (mallaActual.isEmpty()) return
-
         val cinema = gpsProcessor.estado.value
+        val plant = _plantadora.value ?: Plantadora()
+        val correccionGps = cinema.fixQuality == FixQuality.DGPS ||
+            cinema.fixQuality == FixQuality.RTK ||
+            cinema.fixQuality == FixQuality.OMNI
+
+        if (_modoMallaXyz.value) {
+            val c = _campo.value ?: Campo()
+            scratchPuntoExtrapolado.x = cinema.utmX
+            scratchPuntoExtrapolado.y = cinema.utmY
+            scratchPuntoExtrapolado.huso = cinema.huso
+            scratchPuntoExtrapolado.z = 0.0
+            _puntoLocal.value = Punto(scratchPuntoExtrapolado)
+
+            plantingEngine.actualizarPosicion(
+                puntoActual = scratchPuntoExtrapolado,
+                velocidad = cinema.velocidad,
+                inclinacion = cinema.inclinacion,
+                malla = mallaActual,
+                plantadora = plant,
+                campo = c,
+                retardo2 = plantingEngine.retardo2sensor,
+                correccionGps = correccionGps,
+                usarEjePatron = false,
+                rumboGrados = cinema.rumbo
+            )
+            return
+        }
+
+        val p = _patron.value ?: return
+        val c = _campo.value ?: return
+        if (p.estado != Patron.EstadoPatron.CON_PUNTO_B) return
+
         scratchPuntoExtrapolado.x = cinema.utmX
         scratchPuntoExtrapolado.y = cinema.utmY
+        scratchPuntoExtrapolado.huso = cinema.huso
+        scratchPuntoExtrapolado.z = 0.0
         p.transformarPunto(scratchPuntoExtrapolado)
         _puntoLocal.value = Punto(scratchPuntoExtrapolado)
 
@@ -538,21 +668,53 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
             plantadora = plant,
             campo = c,
             retardo2 = plantingEngine.retardo2sensor,
-            correccionGps = cinema.fixQuality == FixQuality.DGPS ||
-                cinema.fixQuality == FixQuality.RTK ||
-                cinema.fixQuality == FixQuality.OMNI,
+            correccionGps = correccionGps,
             usarEjePatron = true
         )
     }
 
     private fun actualizarMalla() {
         if (!SecureModuleLoader.isSessionUnlocked()) return
+        val tieneFix = ::gpsProcessor.isInitialized &&
+            gpsProcessor.estado.value.fixQuality != FixQuality.INVALIDO
+
+        if (_modoMallaXyz.value) {
+            val indice = indiceXyz ?: return
+            if (!tieneFix) return
+            val cinema = gpsProcessor.estado.value
+            val puntoActual = Punto(cinema.utmX, cinema.utmY, cinema.huso)
+            _puntoLocal.value = Punto(puntoActual)
+
+            val zoomVal = _zoom.value
+            val radio = kotlin.math.hypot(420.0 / 2.0, 520.0 / 2.0) / zoomVal + 5.0
+            val malla = indice.consultarVentana(cinema.utmX, cinema.utmY, radio)
+            _malla.value = malla
+
+            if (::plantingEngine.isInitialized) {
+                val c = _campo.value ?: Campo()
+                val plant = _plantadora.value ?: Plantadora()
+                plantingEngine.actualizarPosicion(
+                    puntoActual = puntoActual,
+                    velocidad = cinema.velocidad,
+                    inclinacion = cinema.inclinacion,
+                    malla = malla,
+                    plantadora = plant,
+                    campo = c,
+                    retardo2 = plantingEngine.retardo2sensor,
+                    correccionGps = cinema.fixQuality == FixQuality.DGPS ||
+                        cinema.fixQuality == FixQuality.RTK ||
+                        cinema.fixQuality == FixQuality.OMNI,
+                    usarEjePatron = false,
+                    rumboGrados = cinema.rumbo
+                )
+            }
+            return
+        }
+
         val p = _patron.value ?: return
         val c = _campo.value ?: return
         if (p.estado != Patron.EstadoPatron.CON_PUNTO_B) return
 
-        val tieneFix = ::gpsProcessor.isInitialized &&
-            gpsProcessor.estado.value.fixQuality != FixQuality.INVALIDO
         val puntoLocal = if (tieneFix) {
             val cinema = gpsProcessor.estado.value
             Punto(cinema.utmX, cinema.utmY).also { p.transformarPunto(it) }
@@ -616,12 +778,20 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     fun seleccionarPatron(nombre: String) = viewModelScope.launch {
         val p = repo.leerPatron("$nombre.json")
         _patron.value = p
+        _puntosPlantados.value = emptyList()
+        _estadoPlantado.value = EstadoPlantado()
+        if (::plantingEngine.isInitialized) {
+            plantingEngine.resetSeguimiento()
+        }
+        _malla.value = emptyList()
+        val tieneXyz = cargarMallaXyzDePatron(p)
         p?.let {
             _contadorPlantas.value = it.plantas
-            _estado.value = when (it.estado) {
-                Patron.EstadoPatron.CON_PUNTO_B -> EstadoApp.PAUSA
-                Patron.EstadoPatron.CON_PUNTO_A -> EstadoApp.PUNTO_A
-                Patron.EstadoPatron.INICIAL -> EstadoApp.REPOSO
+            _estado.value = when {
+                tieneXyz -> EstadoApp.PAUSA
+                it.estado == Patron.EstadoPatron.CON_PUNTO_B -> EstadoApp.PAUSA
+                it.estado == Patron.EstadoPatron.CON_PUNTO_A -> EstadoApp.PUNTO_A
+                else -> EstadoApp.REPOSO
             }
         }
         _configuracion.value = _configuracion.value.copy(patronActivo = nombre)
@@ -631,6 +801,8 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     fun guardarPatron(nombre: String) = viewModelScope.launch {
         val p = Patron(nombre = nombre)
+        indiceXyz = null
+        _modoMallaXyz.value = false
         _patron.value = p
         _estado.value = EstadoApp.REPOSO
         _contadorPlantas.value = 0
@@ -649,7 +821,20 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
 
     fun borrarPatron(nombre: String) = viewModelScope.launch {
         repo.borrarPatron(nombre)
-        if (_patron.value?.nombre == nombre) _patron.value = null
+        if (_patron.value?.nombre == nombre) {
+            indiceXyz = null
+            _modoMallaXyz.value = false
+            _patron.value = null
+            _estado.value = EstadoApp.REPOSO
+            _contadorPlantas.value = 0
+            _puntoLocal.value = Punto(0.0, 0.0)
+            _puntosPlantados.value = emptyList()
+            _estadoPlantado.value = EstadoPlantado()
+            if (::plantingEngine.isInitialized) {
+                plantingEngine.resetSeguimiento()
+            }
+            _malla.value = emptyList()
+        }
         cargarListasPerfiles()
     }
 
@@ -862,6 +1047,8 @@ class GuidanceViewModel(application: Application) : AndroidViewModel(application
     }
 
     fun limpiarError() { _mensajeError.value = null }
+
+    fun limpiarInfo() { _mensajeInfo.value = null }
 
     override fun onCleared() {
         extrapolationRunning.set(false)

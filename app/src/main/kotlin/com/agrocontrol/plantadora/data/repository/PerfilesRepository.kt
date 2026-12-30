@@ -9,7 +9,11 @@ import android.os.Build
 import android.util.Log
 import androidx.core.content.ContextCompat
 import androidx.documentfile.provider.DocumentFile
-import com.agrocontrol.plantadora.domain.model.*
+import com.agrocontrol.plantadora.domain.model.Campo
+import com.agrocontrol.plantadora.domain.model.Configuracion
+import com.agrocontrol.plantadora.domain.model.Patron
+import com.agrocontrol.plantadora.domain.model.Plantadora
+import com.agrocontrol.plantadora.domain.model.Punto
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
@@ -39,6 +43,7 @@ class PerfilesRepository(context: Context) {
         private const val KEY_TREE_URI = "external_tree_uri"
         const val CARPETA_PLANTADORA = "Plantadora"
         private const val CARPETA_PATRONES = "patrones"
+        private const val CARPETA_MALLAS = "mallas"
         private const val CARPETA_PLANTADORAS = "plantadoras"
         private const val CARPETA_CAMPOS = "campos"
         private const val CONFIG_FILE = "configuracion.json"
@@ -101,7 +106,7 @@ class PerfilesRepository(context: Context) {
                 ?: rootDoc.createDirectory(CARPETA_PLANTADORA)
                 ?: return@withContext false
 
-            listOf(CARPETA_PATRONES, CARPETA_PLANTADORAS, CARPETA_CAMPOS).forEach { sub ->
+            listOf(CARPETA_PATRONES, CARPETA_MALLAS, CARPETA_PLANTADORAS, CARPETA_CAMPOS).forEach { sub ->
                 if (plantadoraDir.findFile(sub)?.takeIf { it.isDirectory } == null) {
                     plantadoraDir.createDirectory(sub)
                 }
@@ -214,7 +219,32 @@ class PerfilesRepository(context: Context) {
 
     suspend fun borrarPatron(nombre: String): Boolean = withContext(Dispatchers.IO) {
         val dir = obtenerSubcarpeta(CARPETA_PATRONES) ?: return@withContext false
+        borrarMallaXyz("$nombre.xyz")
         dir.findFile("$nombre.json")?.delete() == true
+    }
+
+    // ── Mallas XYZ importadas ─────────────────────────────────────────────────
+
+    suspend fun guardarMallaXyz(nombreArchivo: String, puntos: List<Punto>) = withContext(Dispatchers.IO) {
+        val dir = obtenerSubcarpeta(CARPETA_MALLAS) ?: return@withContext
+        escribirTexto(dir, nombreArchivo, com.agrocontrol.plantadora.domain.MallaXyz.formatear(puntos))
+    }
+
+    suspend fun leerMallaXyz(nombreArchivo: String, husoDefecto: Int = 0): List<Punto> = withContext(Dispatchers.IO) {
+        val dir = obtenerSubcarpeta(CARPETA_MALLAS) ?: return@withContext emptyList()
+        val contenido = leerTexto(dir, nombreArchivo) ?: return@withContext emptyList()
+        com.agrocontrol.plantadora.domain.MallaXyz.parsearLineas(contenido.lineSequence(), husoDefecto)
+    }
+
+    suspend fun borrarMallaXyz(nombreArchivo: String): Boolean = withContext(Dispatchers.IO) {
+        val dir = obtenerSubcarpeta(CARPETA_MALLAS) ?: return@withContext false
+        dir.findFile(nombreArchivo)?.delete() == true
+    }
+
+    suspend fun leerLineasDesdeUri(uri: Uri): List<String> = withContext(Dispatchers.IO) {
+        appContext.contentResolver.openInputStream(uri)?.bufferedReader(Charsets.UTF_8)?.use { reader ->
+            reader.readLines()
+        } ?: emptyList()
     }
 
     // ── Plantadoras ───────────────────────────────────────────────────────────
@@ -281,7 +311,7 @@ class PerfilesRepository(context: Context) {
 
     suspend fun exportarTodo(destinoDir: File) = withContext(Dispatchers.IO) {
         val plantadoraDir = obtenerPlantadoraDir() ?: return@withContext
-        for (subName in listOf(CARPETA_PATRONES, CARPETA_PLANTADORAS, CARPETA_CAMPOS)) {
+        for (subName in listOf(CARPETA_PATRONES, CARPETA_MALLAS, CARPETA_PLANTADORAS, CARPETA_CAMPOS)) {
             val origenSub = plantadoraDir.findFile(subName)?.takeIf { it.isDirectory } ?: continue
             val destSubdir = File(destinoDir, subName).also { it.mkdirs() }
             origenSub.listFiles().filter { it.isFile && it.name != null }.forEach { doc ->
@@ -303,7 +333,7 @@ class PerfilesRepository(context: Context) {
     }
 
     suspend fun importarTodo(origenDir: File) = withContext(Dispatchers.IO) {
-        for (subName in listOf(CARPETA_PATRONES, CARPETA_PLANTADORAS, CARPETA_CAMPOS)) {
+        for (subName in listOf(CARPETA_PATRONES, CARPETA_MALLAS, CARPETA_PLANTADORAS, CARPETA_CAMPOS)) {
             val origen = File(origenDir, subName)
             val destSub = obtenerSubcarpeta(subName) ?: continue
             origen.listFiles()?.filter { it.isFile }?.forEach { file ->

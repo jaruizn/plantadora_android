@@ -9,7 +9,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
-import android.util.Log
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -79,6 +78,14 @@ class MainActivity : AppCompatActivity() {
     ) { uri ->
         if (uri != null) {
             viewModel.simularFicheroGps(uri)
+        }
+    }
+
+    private val selectXyzFileLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            viewModel.importarMallaXyz(uri)
         }
     }
 
@@ -346,8 +353,22 @@ class MainActivity : AppCompatActivity() {
             viewModel.resetearPlantas()
         }
 
+        // IMPORTAR MALLA XYZ
+        binding.btnImportarXyz.setOnClickListener {
+            if (viewModel.patron.value == null) {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.aviso_dialog_titulo)
+                    .setMessage(R.string.err_seleccionar_trabajo_xyz)
+                    .setPositiveButton(R.string.boton_aceptar, null)
+                    .show()
+            } else {
+                selectXyzFileLauncher.launch(arrayOf("*/*"))
+            }
+        }
+
         // COORD (Editor de Punto C y Falsa Escuadra)
         binding.btnCoord.setOnClickListener {
+            if (tieneMallaXyzActiva()) return@setOnClickListener
             val p = viewModel.patron.value ?: Patron()
             val cinema = viewModel.estadoCinematico.value
             DialogsManager.mostrarPuntoCDialog(this, p, cinema) { nuevoPatron ->
@@ -396,6 +417,7 @@ class MainActivity : AppCompatActivity() {
         t.btnDsp.setOnClickListener { viewModel.desplazarPasada() }
 
         t.btnAB.setOnClickListener {
+            if (tieneMallaXyzActiva()) return@setOnClickListener
             if (viewModel.estado.value == EstadoApp.PUNTO_A) {
                 viewModel.capturarPuntoB()
             } else {
@@ -919,6 +941,7 @@ class MainActivity : AppCompatActivity() {
                         d.tvDiagYA.text = getString(R.string.diag_y_a_fmt, p?.puntoA?.y ?: 0.0)
                         d.tvDiagXB.text = getString(R.string.diag_x_b_fmt, p?.puntoB?.x ?: 0.0)
                         d.tvDiagYB.text = getString(R.string.diag_y_b_fmt, p?.puntoB?.y ?: 0.0)
+                        actualizarControlesModoXyz()
                     }
                 }
 
@@ -1118,6 +1141,27 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
 
+                // Modo malla XYZ importada: desactivar A/B, DSP y COORD
+                launch {
+                    viewModel.modoMallaXyz.collect {
+                        actualizarControlesModoXyz()
+                    }
+                }
+
+                // Mensajes informativos (Toast)
+                launch {
+                    viewModel.mensajeInfo.collect { info ->
+                        info?.let {
+                            android.widget.Toast.makeText(
+                                this@MainActivity,
+                                it,
+                                android.widget.Toast.LENGTH_SHORT
+                            ).show()
+                            viewModel.limpiarInfo()
+                        }
+                    }
+                }
+
                 // Mensajes de error / aviso
                 launch {
                     viewModel.mensajeError.collect { error ->
@@ -1134,7 +1178,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun tieneMallaXyzActiva(): Boolean =
+        viewModel.modoMallaXyz.value || !viewModel.patron.value?.ficheroMallaXyz.isNullOrBlank()
+
+    private fun actualizarControlesModoXyz() {
+        val enModoXyz = tieneMallaXyzActiva()
+        val alpha = if (enModoXyz) 0.4f else 1f
+        binding.tabTrabajoView.btnAB.isEnabled = !enModoXyz
+        binding.tabTrabajoView.btnAB.alpha = alpha
+        binding.tabTrabajoView.btnDsp.isEnabled = !enModoXyz
+        binding.tabTrabajoView.btnDsp.alpha = alpha
+        binding.btnCoord.isEnabled = !enModoXyz
+        binding.btnCoord.alpha = alpha
+    }
+
     private fun buildPanelMatrix(cinema: EstadoCinematico = viewModel.estadoCinematico.value): Matrix2D {
+        if (viewModel.modoMallaXyz.value) {
+            return Matrix2D().apply {
+                translate(-cinema.utmX, -cinema.utmY)
+                rotate(cinema.rumbo)
+            }
+        }
         val patron = viewModel.patron.value
         val plLocal = if (patron != null &&
             patron.estado == Patron.EstadoPatron.CON_PUNTO_B &&

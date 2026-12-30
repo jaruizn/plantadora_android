@@ -190,6 +190,7 @@
     <string name="btn_punto_b_short">B</string>
     <string name="btn_abrir_upper">ABRIR</string>
     <string name="btn_anadir_upper">AÑADIR</string>
+    <string name="btn_xyz_short">XYZ</string>
 
     <!-- Pestaña Plantadora -->
     <string name="label_plantadora">PLANTADORA:</string>
@@ -356,8 +357,11 @@
     <string name="acerca_de_msg_fmt">Sistema de Guiado y Control de Plantadora de Precisión\n\n── INFORMACIÓN DE LICENCIA ──\n%1$s</string>
     <string name="btn_cerrar">Cerrar</string>
     <string name="btn_gestionar_licencia">Gestionar Licencia</string>
-    <string name="err_definir_ab">Defina los puntos A y B antes de comenzar</string>
+    <string name="err_definir_ab">Defina los puntos A y B o importe una malla XYZ antes de comenzar</string>
     <string name="err_seleccionar_trabajo_ab">Seleccione o cree un trabajo antes de definir los puntos A y B</string>
+    <string name="err_seleccionar_trabajo_xyz">Seleccione o cree un trabajo antes de importar una malla XYZ</string>
+    <string name="err_fichero_xyz_vacio">No se encontraron puntos XYZ válidos en el fichero seleccionado</string>
+    <string name="info_malla_xyz_importada_fmt">Malla XYZ importada: %1$d puntos</string>
     <string name="err_imu_sin_datos">No se recibieron datos del inclinómetro CANbus para calibrar.</string>
 
     <!-- Licencias -->

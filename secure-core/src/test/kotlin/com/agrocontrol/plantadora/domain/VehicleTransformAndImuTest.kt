@@ -516,6 +516,81 @@ class VehicleTransformAndImuTest {
         assertEquals(2, disparos)
     }
 
+    @Test
+    fun `PlantingEngine rumboGrados computes signed lateral offset perpendicular to heading`() {
+        val cfg = Configuracion(plantarConDgps = true)
+        val engine = PlantingEngine(cfg)
+        val plantadora = Plantadora(tiempo = true, tiempoApertura = 0.1, pulsoTiempo = 0.0)
+        val campo = Campo(anchoPasadas = 1.0, distanciaPlantas = 1.0, histeresis = 0.3)
+
+        // Heading 0° (North): target 0.25m East -> to the RIGHT (+)
+        engine.actualizarPosicion(
+            puntoActual = Punto(400000.0, 4400000.0, huso = 30),
+            velocidad = 3.6,
+            inclinacion = 1.0,
+            malla = listOf(Punto(400000.25, 4400001.0, huso = 30, z = 650.0)),
+            plantadora = plantadora,
+            campo = campo,
+            retardo2 = 0.0,
+            correccionGps = true,
+            usarEjePatron = false,
+            rumboGrados = 0.0
+        )
+        assertEquals(0.25, engine.estadoPlantado.value.desviacionLateral, 1e-6)
+        assertTrue(engine.estadoPlantado.value.signoPosicion > 0.0)
+
+        // Heading 90° (East): target 0.40m South -> to the RIGHT (+)
+        engine.resetSeguimiento()
+        engine.actualizarPosicion(
+            puntoActual = Punto(400000.0, 4400000.0, huso = 30),
+            velocidad = 3.6,
+            inclinacion = 1.0,
+            malla = listOf(Punto(400001.0, 4399999.60, huso = 30, z = 650.0)),
+            plantadora = plantadora,
+            campo = campo,
+            retardo2 = 0.0,
+            correccionGps = true,
+            usarEjePatron = false,
+            rumboGrados = 90.0
+        )
+        assertEquals(0.40, engine.estadoPlantado.value.desviacionLateral, 1e-6)
+        assertTrue(engine.estadoPlantado.value.signoPosicion > 0.0)
+
+        // Heading 90° (East): target 0.30m North -> to the LEFT (-)
+        engine.resetSeguimiento()
+        engine.actualizarPosicion(
+            puntoActual = Punto(400000.0, 4400000.0, huso = 30),
+            velocidad = 3.6,
+            inclinacion = 1.0,
+            malla = listOf(Punto(400001.0, 4400000.30, huso = 30, z = 650.0)),
+            plantadora = plantadora,
+            campo = campo,
+            retardo2 = 0.0,
+            correccionGps = true,
+            usarEjePatron = false,
+            rumboGrados = 90.0
+        )
+        assertEquals(0.30, engine.estadoPlantado.value.desviacionLateral, 1e-6)
+        assertTrue(engine.estadoPlantado.value.signoPosicion < 0.0)
+
+        // Heading 180° (South): target 0.20m West -> to the RIGHT (+)
+        engine.resetSeguimiento()
+        engine.actualizarPosicion(
+            puntoActual = Punto(400000.0, 4400000.0, huso = 30),
+            velocidad = 3.6,
+            inclinacion = 1.0,
+            malla = listOf(Punto(399999.80, 4399999.0, huso = 30, z = 650.0)),
+            plantadora = plantadora,
+            campo = campo,
+            retardo2 = 0.0,
+            correccionGps = true,
+            usarEjePatron = false,
+            rumboGrados = 180.0
+        )
+        assertEquals(0.20, engine.estadoPlantado.value.desviacionLateral, 1e-6)
+        assertTrue(engine.estadoPlantado.value.signoPosicion > 0.0)
+    }
+
     private fun assertTrueInRange(value: Double, min: Double, max: Double) {
         assert(value in min..max) { "Expected $value in [$min, $max]" }
     }

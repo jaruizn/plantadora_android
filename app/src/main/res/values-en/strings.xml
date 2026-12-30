@@ -190,6 +190,7 @@
     <string name="btn_punto_b_short">B</string>
     <string name="btn_abrir_upper">OPEN</string>
     <string name="btn_anadir_upper">ADD</string>
+    <string name="btn_xyz_short">XYZ</string>
 
     <!-- Planter tab -->
     <string name="label_plantadora">PLANTER:</string>
@@ -356,8 +357,11 @@
     <string name="acerca_de_msg_fmt">Precision Planter Guidance and Control System\n\n── LICENSE INFORMATION ──\n%1$s</string>
     <string name="btn_cerrar">Close</string>
     <string name="btn_gestionar_licencia">Manage License</string>
-    <string name="err_definir_ab">Set points A and B before starting</string>
+    <string name="err_definir_ab">Set points A and B or import an XYZ grid before starting</string>
     <string name="err_seleccionar_trabajo_ab">Select or create a job before setting points A and B</string>
+    <string name="err_seleccionar_trabajo_xyz">Select or create a job before importing an XYZ grid</string>
+    <string name="err_fichero_xyz_vacio">No valid XYZ points were found in the selected file</string>
+    <string name="info_malla_xyz_importada_fmt">XYZ grid imported: %1$d points</string>
     <string name="err_imu_sin_datos">No CANbus inclinometer data received for calibration.</string>
 
     <!-- Licenses -->

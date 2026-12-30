@@ -16,9 +16,10 @@ import kotlin.math.sqrt
 data class Punto(
     var x: Double = 0.0,
     var y: Double = 0.0,
-    var huso: Int = 0
+    var huso: Int = 0,
+    var z: Double = 0.0
 ) {
-    constructor(p: Punto) : this(p.x, p.y, p.huso)
+    constructor(p: Punto) : this(p.x, p.y, p.huso, p.z)
 
     fun distancia(p: Punto): Double =
         sqrt((p.x - x).pow(2) + (p.y - y).pow(2))
@@ -27,7 +28,8 @@ data class Punto(
         x = p.x
         y = p.y
         huso = p.huso
+        z = p.z
     }
 
-    override fun toString(): String = "X=$x Y=$y Huso=$huso"
+    override fun toString(): String = "X=$x Y=$y Z=$z Huso=$huso"
 }

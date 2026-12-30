@@ -2,7 +2,8 @@ package com.agrocontrol.plantadora.domain.model
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.Transient
-import kotlin.math.*
+import kotlin.math.PI
+import kotlin.math.atan2
 
 /**
  * Patrón de trabajo activo: línea base A-B, falsa escuadra (Punto C) y contador de plantas.
@@ -25,7 +26,8 @@ data class Patron(
     var falsaEscuadra: Double = 90.0,
     var rotacion: Double = 0.0,
     var estado: EstadoPatron = EstadoPatron.INICIAL,
-    var plantas: Int = 0
+    var plantas: Int = 0,
+    var ficheroMallaXyz: String? = null
 ) {
     enum class EstadoPatron { INICIAL, CON_PUNTO_A, CON_PUNTO_B }
 
