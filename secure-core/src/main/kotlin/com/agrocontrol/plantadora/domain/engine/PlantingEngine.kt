@@ -54,6 +54,7 @@ class PlantingEngine(
     // Para la máquina de estados del actuador (portado de EntradaSalida.cs)
     private var flipflop = false
     private var estadoSalida = false
+    private var estadoSalida2 = false
     private var estadoEntrada1 = false
     private var estadoEntrada2 = false
     private var tiempoleido = true
@@ -283,7 +284,12 @@ class PlantingEngine(
         estadoEntrada2 = entrada2
 
         var salida1 = estadoSalida
-        var salida2 = false
+        var salida2 = if (plantadora.piston) {
+            estadoSalida2
+        } else {
+            estadoSalida2 = false
+            false
+        }
 
         when {
             plantadora.noria -> {
@@ -308,12 +314,13 @@ class PlantingEngine(
                         salida1 = false
                         estadoSalida = false
                         salida2 = true
+                        estadoSalida2 = true
                         actualizarSegundoSensorPiston(ahoraMs, medidasSensor)
                         horaActivacionMs = ahoraMs
-                    }
-                    if (!estadoSalida && entrada1) {
+                    } else if (estadoSalida2 && entrada1) {
                         // Fase 2: pistón en reposo → ciclo completado
                         salida2 = false
+                        estadoSalida2 = false
                         flipflop = false
                     }
                     // Timeout de seguridad
@@ -321,6 +328,7 @@ class PlantingEngine(
                         salida1 = false
                         salida2 = false
                         estadoSalida = false
+                        estadoSalida2 = false
                         flipflop = false
                         // TODO: emitir evento de error al ViewModel
                     }
@@ -347,6 +355,7 @@ class PlantingEngine(
         flipflop = true
         tiempoleido = false
         estadoSalida = true
+        estadoSalida2 = false
     }
 
     private fun actualizarSegundoSensorNoria(

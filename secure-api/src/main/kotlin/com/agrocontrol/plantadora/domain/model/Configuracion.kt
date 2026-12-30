@@ -67,6 +67,7 @@ data class Configuracion(
     var extrapolacionPuntos: Int = 3,
     var sonidoHabilitado: Boolean = true,
     var mostrarMapaIgn: Boolean = false,
+    var tipoMapaIgn: String = "",
     var idioma: String = "es",
     var clave: String = "2468",
 
@@ -77,4 +78,7 @@ data class Configuracion(
 ) {
     fun dutyPwmDesplazador(): Int =
         if (pwmDesplazador in 1..100) pwmDesplazador else (pulsosDesplazador.coerceIn(1, 10) * 10)
+
+    fun tipoMapaIgnEfectivo(): String =
+        if (tipoMapaIgn.isNotBlank()) tipoMapaIgn else if (mostrarMapaIgn) "PNOA" else "NONE"
 }

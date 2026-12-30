@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.Process
 import android.util.LruCache
+import com.agrocontrol.plantadora.R
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
@@ -14,10 +15,117 @@ import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Proveedor ligero de teselas WMTS de ortofotos PNOA Máxima Actualidad (IGN España).
+ * Capas base opacas WMTS disponibles del IGN/IDEE España (GoogleMapsCompatible, EPSG:3857).
+ * Se excluyen deliberadamente las capas transparentes de superposición.
+ */
+enum class IgnMapType(
+    val labelResId: Int,
+    val baseUrl: String,
+    val layer: String,
+    val format: String,
+    val fileExt: String,
+    val cacheFolder: String,
+    val attributionResId: Int,
+    val applyVeil: Boolean,
+    val darkBackground: Boolean,
+    val minZoom: Int = 1,
+    val maxZoom: Int = 19
+) {
+    NONE(
+        labelResId = R.string.mapa_tipo_ninguno,
+        baseUrl = "",
+        layer = "",
+        format = "",
+        fileExt = "",
+        cacheFolder = "",
+        attributionResId = 0,
+        applyVeil = false,
+        darkBackground = false
+    ),
+    PNOA(
+        labelResId = R.string.mapa_tipo_pnoa,
+        baseUrl = "https://www.ign.es/wmts/pnoa-ma",
+        layer = "OI.OrthoimageCoverage",
+        format = "image/jpeg",
+        fileExt = "jpg",
+        cacheFolder = "pnoa",
+        attributionResId = R.string.mapa_ign_atribucion,
+        applyVeil = true,
+        darkBackground = true
+    ),
+    IGN_BASE_TODO(
+        labelResId = R.string.mapa_tipo_base_todo,
+        baseUrl = "https://www.ign.es/wmts/ign-base",
+        layer = "IGNBaseTodo",
+        format = "image/jpeg",
+        fileExt = "jpg",
+        cacheFolder = "ign_base_todo",
+        attributionResId = R.string.mapa_ign_base_atribucion,
+        applyVeil = false,
+        darkBackground = false
+    ),
+    IGN_BASE_GRIS(
+        labelResId = R.string.mapa_tipo_base_gris,
+        baseUrl = "https://www.ign.es/wmts/ign-base",
+        layer = "IGNBase-gris",
+        format = "image/jpeg",
+        fileExt = "jpg",
+        cacheFolder = "ign_base_gris",
+        attributionResId = R.string.mapa_ign_base_atribucion,
+        applyVeil = false,
+        darkBackground = false
+    ),
+    IGN_BASE_SIMPLIFICADO(
+        labelResId = R.string.mapa_tipo_base_simplificado,
+        baseUrl = "https://www.ign.es/wmts/ign-base",
+        layer = "IGNBaseSimplificado",
+        format = "image/png",
+        fileExt = "png",
+        cacheFolder = "ign_base_simplificado",
+        attributionResId = R.string.mapa_ign_base_atribucion,
+        applyVeil = false,
+        darkBackground = false
+    ),
+    MTN_RASTER(
+        labelResId = R.string.mapa_tipo_mtn,
+        baseUrl = "https://www.ign.es/wmts/mapa-raster",
+        layer = "MTN",
+        format = "image/jpeg",
+        fileExt = "jpg",
+        cacheFolder = "mtn_raster",
+        attributionResId = R.string.mapa_ign_mtn_atribucion,
+        applyVeil = false,
+        darkBackground = false
+    ),
+    MDT_RELIEVE(
+        labelResId = R.string.mapa_tipo_mdt,
+        baseUrl = "https://servicios.idee.es/wmts/mdt",
+        layer = "Relieve",
+        format = "image/jpeg",
+        fileExt = "jpg",
+        cacheFolder = "mdt_relieve",
+        attributionResId = R.string.mapa_ign_mdt_atribucion,
+        applyVeil = false,
+        darkBackground = false
+    );
+
+    val isEnabled: Boolean get() = this != NONE
+
+    companion object {
+        fun fromConfigValue(value: String, legacyEnabled: Boolean): IgnMapType {
+            if (value.isNotBlank()) {
+                entries.firstOrNull { it.name.equals(value.trim(), ignoreCase = true) }?.let { return it }
+            }
+            return if (legacyEnabled) PNOA else NONE
+        }
+    }
+}
+
+/**
+ * Proveedor ligero de teselas WMTS de mapas base del IGN/IDEE España.
  *
- * - Proyección: GoogleMapsCompatible (EPSG:3857), teselas JPEG 256×256.
- * - Caché en dos niveles: memoria (LruCache ~16 MB) y disco (cacheDir/ign_tiles/pnoa, TTL 30 días).
+ * - Proyección: GoogleMapsCompatible (EPSG:3857), teselas 256×256 (JPEG o PNG según capa).
+ * - Caché en dos niveles: memoria (LruCache ~16 MB) y disco (cacheDir/ign_tiles/<capa>, TTL 30 días).
  * - Descargas asíncronas fuera del hilo de renderizado y de UI.
  */
 class IgnTileProvider(
@@ -26,10 +134,8 @@ class IgnTileProvider(
 ) {
     companion object {
         const val TILE_SIZE_PX = 256
-        const val MIN_ZOOM = 1
-        const val MAX_ZOOM = 19
 
-        private const val CACHE_DIR_NAME = "ign_tiles/pnoa"
+        private const val CACHE_ROOT_DIR_NAME = "ign_tiles"
         private const val CACHE_TTL_MS = 30L * 24L * 60L * 60L * 1000L
         private const val MAX_DISK_CACHE_BYTES = 100L * 1024L * 1024L
         private const val RETRY_AFTER_FAILURE_MS = 30_000L
@@ -38,15 +144,15 @@ class IgnTileProvider(
         private const val USER_AGENT = "AGC-Plantadora-Android/1.0"
         private const val MEMORY_CACHE_BYTES = 16 * 1024 * 1024
 
-        private fun buildTileUrl(z: Int, x: Int, y: Int): String =
-            "https://www.ign.es/wmts/pnoa-ma" +
+        private fun buildTileUrl(mapType: IgnMapType, z: Int, x: Int, y: Int): String =
+            mapType.baseUrl +
                 "?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0" +
-                "&LAYER=OI.OrthoimageCoverage&STYLE=default" +
-                "&FORMAT=image/jpeg&TILEMATRIXSET=GoogleMapsCompatible" +
+                "&LAYER=${mapType.layer}&STYLE=default" +
+                "&FORMAT=${mapType.format}&TILEMATRIXSET=GoogleMapsCompatible" +
                 "&TILEMATRIX=$z&TILEROW=$y&TILECOL=$x"
     }
 
-    private val diskCacheDir = File(context.applicationContext.cacheDir, CACHE_DIR_NAME)
+    private val diskCacheBaseDir = File(context.applicationContext.cacheDir, CACHE_ROOT_DIR_NAME)
 
     private val memoryCache = object : LruCache<String, Bitmap>(MEMORY_CACHE_BYTES) {
         override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount
@@ -70,12 +176,12 @@ class IgnTileProvider(
      * Devuelve el Bitmap si ya está en memoria; en caso contrario lanza su carga desde
      * disco o red en segundo plano y devuelve null hasta que esté listo.
      */
-    fun getTile(z: Int, x: Int, y: Int): Bitmap? {
-        if (z !in MIN_ZOOM..MAX_ZOOM) return null
+    fun getTile(mapType: IgnMapType, z: Int, x: Int, y: Int): Bitmap? {
+        if (!mapType.isEnabled || z !in mapType.minZoom..mapType.maxZoom) return null
         val maxIndex = 1 shl z
         if (x !in 0 until maxIndex || y !in 0 until maxIndex) return null
 
-        val key = "$z/$x/$y"
+        val key = "${mapType.name}/$z/$x/$y"
         memoryCache.get(key)?.let { return it }
 
         val now = System.currentTimeMillis()
@@ -91,7 +197,7 @@ class IgnTileProvider(
         if (inFlight.add(key)) {
             executor.execute {
                 try {
-                    val bmp = loadFromDiskOrNetwork(z, x, y, key)
+                    val bmp = loadFromDiskOrNetwork(mapType, z, x, y)
                     if (bmp != null) {
                         failedAtMs.remove(key)
                         memoryCache.put(key, bmp)
@@ -109,8 +215,8 @@ class IgnTileProvider(
         return null
     }
 
-    private fun loadFromDiskOrNetwork(z: Int, x: Int, y: Int, key: String): Bitmap? {
-        val file = File(diskCacheDir, "$key.jpg")
+    private fun loadFromDiskOrNetwork(mapType: IgnMapType, z: Int, x: Int, y: Int): Bitmap? {
+        val file = File(diskCacheBaseDir, "${mapType.cacheFolder}/$z/$x/$y.${mapType.fileExt}")
         val now = System.currentTimeMillis()
 
         // 1. Caché en disco vigente
@@ -121,18 +227,18 @@ class IgnTileProvider(
                 return cached
             }
             // Si caducó pero falla la red (campo sin cobertura), devolvemos la copia antigua
-            val downloaded = downloadTile(z, x, y, file)
+            val downloaded = downloadTile(mapType, z, x, y, file)
             return downloaded ?: cached
         }
 
         // 2. Descarga directa del WMTS del IGN
-        return downloadTile(z, x, y, file)
+        return downloadTile(mapType, z, x, y, file)
     }
 
-    private fun downloadTile(z: Int, x: Int, y: Int, targetFile: File): Bitmap? {
+    private fun downloadTile(mapType: IgnMapType, z: Int, x: Int, y: Int, targetFile: File): Bitmap? {
         var connection: HttpURLConnection? = null
         return try {
-            connection = (URL(buildTileUrl(z, x, y)).openConnection() as HttpURLConnection).apply {
+            connection = (URL(buildTileUrl(mapType, z, x, y)).openConnection() as HttpURLConnection).apply {
                 connectTimeout = CONNECT_TIMEOUT_MS
                 readTimeout = READ_TIMEOUT_MS
                 instanceFollowRedirects = true
@@ -164,8 +270,10 @@ class IgnTileProvider(
     }
 
     private fun enforceDiskCacheLimit() {
-        if (!diskCacheDir.exists()) return
-        val files = diskCacheDir.walkTopDown().filter { it.isFile && it.name.endsWith(".jpg") }.toList()
+        if (!diskCacheBaseDir.exists()) return
+        val files = diskCacheBaseDir.walkTopDown()
+            .filter { it.isFile && (it.name.endsWith(".jpg") || it.name.endsWith(".png")) }
+            .toList()
         var totalBytes = files.sumOf { it.length() }
         if (totalBytes <= MAX_DISK_CACHE_BYTES) return
 

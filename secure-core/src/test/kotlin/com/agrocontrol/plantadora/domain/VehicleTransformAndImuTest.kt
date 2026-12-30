@@ -418,6 +418,48 @@ class VehicleTransformAndImuTest {
         assertEquals(123.45, hdt.heading, 1e-6)
     }
 
+    @Test
+    fun `PlantingEngine piston keeps salida2 active from sensor2 until sensor1 or timeout`() {
+        val cfg = Configuracion(valvulaMaximo = 2000)
+        val engine = PlantingEngine(cfg)
+        val plantadora = Plantadora(piston = true)
+
+        // Start piston cycle -> salida1 active
+        engine.activarSalida1(ahoraMs = 1000L, plantadora = plantadora)
+        assertEquals(Pair(true, false), engine.actualizarEstadoActuador(false, false, 1050L, plantadora, 5))
+
+        // Sensor 2 detected (even if sensor 1 also reads true on same tick) -> salida1 off, salida2 on
+        assertEquals(Pair(false, true), engine.actualizarEstadoActuador(true, true, 1200L, plantadora, 5))
+
+        // Subsequent ticks with both sensors false -> salida2 must STAY active
+        assertEquals(Pair(false, true), engine.actualizarEstadoActuador(false, false, 1210L, plantadora, 5))
+        assertEquals(Pair(false, true), engine.actualizarEstadoActuador(false, false, 1500L, plantadora, 5))
+
+        // Sensor 1 detected -> salida2 off and cycle completed
+        assertEquals(Pair(false, false), engine.actualizarEstadoActuador(true, false, 1600L, plantadora, 5))
+        assertEquals(Pair(false, false), engine.actualizarEstadoActuador(false, false, 1610L, plantadora, 5))
+
+        // Second cycle: verify valvulaMaximo timeout clears salida2 if sensor 1 never arrives
+        engine.activarSalida1(ahoraMs = 2000L, plantadora = plantadora)
+        assertEquals(Pair(false, true), engine.actualizarEstadoActuador(false, true, 2100L, plantadora, 5))
+        assertEquals(Pair(false, true), engine.actualizarEstadoActuador(false, false, 4099L, plantadora, 5))
+        assertEquals(Pair(false, false), engine.actualizarEstadoActuador(false, false, 4101L, plantadora, 5))
+    }
+
+    @Test
+    fun `GpsProcessor updateImu publishes tilt values even without GPS fix`() {
+        val proc = GpsProcessor(Configuracion(inclinometro = true))
+        proc.updateImu(rollDeg = 3.0, pitchDeg = 4.0, calibrated = true)
+
+        val st = proc.estado.value
+        assertEquals(true, st.imuCalibrated)
+        assertEquals(3.0, st.roll, 1e-6)
+        assertEquals(4.0, st.pitch, 1e-6)
+        assertEquals(3.0, st.inclinacionTransversal, 1e-6)
+        assertEquals(4.0, st.inclinacionLongitudinal, 1e-6)
+        assertEquals(5.0, st.inclGrados, 1e-6)
+    }
+
     private fun assertTrueInRange(value: Double, min: Double, max: Double) {
         assert(value in min..max) { "Expected $value in [$min, $max]" }
     }

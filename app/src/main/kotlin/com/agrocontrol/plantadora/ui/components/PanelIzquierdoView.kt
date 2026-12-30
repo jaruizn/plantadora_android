@@ -81,9 +81,7 @@ class PanelIzquierdoView @JvmOverloads constructor(
     private val tileProvider by lazy {
         IgnTileProvider(context) { pendienteRedibujo = true }
     }
-    private val atribucionTexto: String by lazy {
-        context.getString(R.string.mapa_ign_atribucion)
-    }
+    private val atribucionCache = HashMap<IgnMapType, String>()
 
     private data class RenderState(
         val puntos: List<Punto> = emptyList(),
@@ -113,7 +111,7 @@ class PanelIzquierdoView @JvmOverloads constructor(
     var zoom: Int = 32
         set(value) { field = value; pendienteRedibujo = true }
 
-    @Volatile var mostrarMapaIgn: Boolean = false
+    @Volatile var tipoMapaIgn: IgnMapType = IgnMapType.NONE
         set(value) {
             if (field != value) {
                 field = value
@@ -183,11 +181,12 @@ class PanelIzquierdoView @JvmOverloads constructor(
         // Fondo blanco
         canvas.drawRect(0f, 0f, w, h, PAINT_FONDO)
 
-        // Capa opcional de ortofotos IGN (PNOA Máxima Actualidad)
-        val mapaDibujado = if (mostrarMapaIgn) dibujarMapaIgn(canvas, w, h, state) else false
+        // Capa opcional de mapa base IGN/IDEE
+        val tipoMapa = tipoMapaIgn
+        val mapaDibujado = if (tipoMapa.isEnabled) dibujarMapaIgn(canvas, w, h, state, tipoMapa) else false
 
         // Cruceta de referencia (cenital)
-        val paintCruceta = if (mapaDibujado) PAINT_CRUCETA_MAPA else PAINT_CRUCETA
+        val paintCruceta = if (mapaDibujado && tipoMapa.darkBackground) PAINT_CRUCETA_MAPA else PAINT_CRUCETA
         canvas.drawLine(w / 2f, 0f, w / 2f, h, paintCruceta)
         canvas.drawLine(0f, h / 2f, w, h / 2f, paintCruceta)
 
@@ -232,11 +231,11 @@ class PanelIzquierdoView @JvmOverloads constructor(
         }
 
         if (mapaDibujado) {
-            dibujarAtribucionIgn(canvas, h)
+            dibujarAtribucionIgn(canvas, h, tipoMapa)
         }
     }
 
-    private fun dibujarMapaIgn(canvas: Canvas, w: Float, h: Float, state: RenderState): Boolean {
+    private fun dibujarMapaIgn(canvas: Canvas, w: Float, h: Float, state: RenderState, tipoMapa: IgnMapType): Boolean {
         val (lat, lon) = if (state.huso in 1..60 && (state.utmX != 0.0 || state.utmY != 0.0)) {
             utmToWgs84(state.utmX, state.utmY, state.huso, state.latitud >= 0.0)
         } else {
@@ -255,7 +254,7 @@ class PanelIzquierdoView @JvmOverloads constructor(
         val cosLat = cos(latRad)
         val zoomTile = round(log2(EQUATOR_METERS_PER_PX * cosLat * zoomPxPorMetro))
             .toInt()
-            .coerceIn(IgnTileProvider.MIN_ZOOM, IgnTileProvider.MAX_ZOOM)
+            .coerceIn(tipoMapa.minZoom, tipoMapa.maxZoom)
 
         val n = (1 shl zoomTile).toDouble()
         val xTileFloat = (lon + 180.0) / 360.0 * n
@@ -293,7 +292,7 @@ class PanelIzquierdoView @JvmOverloads constructor(
                 val cy = top + screenPxPerTile / 2.0
                 if (hypot(cx, cy) > maxDistFromCenter) continue
 
-                val bmp = tileProvider.getTile(zoomTile, tx, ty) ?: continue
+                val bmp = tileProvider.getTile(tipoMapa, zoomTile, tx, ty) ?: continue
                 tileDestRect.set(
                     left.toFloat(),
                     top.toFloat(),
@@ -306,14 +305,18 @@ class PanelIzquierdoView @JvmOverloads constructor(
         }
         canvas.restore()
 
-        if (algunTile) {
+        if (algunTile && tipoMapa.applyVeil) {
             // Velo blanco sutil para mantener el contraste de la malla sobre la ortofoto
             canvas.drawRect(0f, 0f, w, h, PAINT_VELO_MAPA)
         }
         return algunTile
     }
 
-    private fun dibujarAtribucionIgn(canvas: Canvas, h: Float) {
+    private fun dibujarAtribucionIgn(canvas: Canvas, h: Float, tipoMapa: IgnMapType) {
+        if (tipoMapa.attributionResId == 0) return
+        val atribucionTexto = atribucionCache.getOrPut(tipoMapa) {
+            context.getString(tipoMapa.attributionResId)
+        }
         val textWidth = PAINT_ATRIB_TEXT.measureText(atribucionTexto)
         val padH = 6f
         val padV = 3f

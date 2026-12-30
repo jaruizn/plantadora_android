@@ -134,8 +134,8 @@ class GpsProcessor(
             this.imuCalibrated = calibrated
             if (inicializado) {
                 aplicarTransformacionPuntoPlantado()
-                publicarEstado()
             }
+            publicarEstado()
         }
     }
 

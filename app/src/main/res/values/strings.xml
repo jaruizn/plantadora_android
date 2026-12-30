@@ -167,9 +167,11 @@
     <string name="status_sensor_1">Sensor 1</string>
     <string name="status_sensor_2">Sensor 2</string>
     <string name="status_valvula_1">Valvula 1</string>
+    <string name="status_valvula_2">Valvula 2</string>
     <string name="status_sensor_1_default">Sensor 1 ●</string>
     <string name="status_sensor_2_default">Sensor 2 ●</string>
     <string name="status_valvula_1_default">Valvula 1 ●</string>
+    <string name="status_valvula_2_default">Valvula 2 ●</string>
     <string name="status_trabajo_fmt">TRABAJO: %1$s</string>
     <string name="status_ancho_fmt">ANCHO: %1$.2f m</string>
     <string name="status_distancia_fmt">DISTANCIA: %1$.2f m</string>
@@ -222,16 +224,16 @@
     <string name="campo_diagrama_desc">Diagrama Surcos y Plantas</string>
 
     <!-- Pestaña Puertos -->
-    <string name="puertos_titulo">CONFIGURACIÓN DE PUERTOS Y HARDWARE (PESTAÑA_PUERTOS)</string>
+    <string name="puertos_titulo">CONFIGURACIÓN DE PUERTOS Y HARDWARE</string>
     <string name="btn_guardar_puertos">GUARDAR PUERTOS</string>
     <string name="puertos_receptor_gps">Receptor GPS (NMEA)</string>
-    <string name="puertos_debug">DEBUG (panelDiag)</string>
+    <string name="puertos_debug">DEBUG</string>
     <string name="btn_simular_fichero">SIMULAR FICHERO</string>
     <string name="btn_parar_simulacion">PARAR SIMULACIÓN</string>
     <string name="btn_escuchar_nmea">ESCUCHAR NMEA</string>
     <string name="btn_parar_nmea">PARAR NMEA</string>
     <string name="puertos_velocidad_serie">Velocidad puerto serie (bps):</string>
-    <string name="puertos_tramas_nmea">Tramas NMEA en tiempo real (CAJA_DATOS_NMEA):</string>
+    <string name="puertos_tramas_nmea">Tramas NMEA en tiempo real:</string>
     <string name="puertos_esperando_nmea">[Esperando datos NMEA...]</string>
     <string name="puertos_sin_datos_nmea">[Sin datos NMEA]</string>
     <string name="puertos_desplazador">DESPLAZADOR HIDRÁULICO</string>
@@ -250,7 +252,7 @@
     <string name="puertos_respuesta_imu">Respuesta IMU (1-100)</string>
 
     <!-- Pestaña Config -->
-    <string name="cfg_titulo">CONFIGURACIÓN DE PARÁMETROS DEL SISTEMA (CONFIGURACION_XML)</string>
+    <string name="cfg_titulo">CONFIGURACIÓN DE PARÁMETROS DEL SISTEMA</string>
     <string name="btn_guardar_config">GUARDAR CONFIGURACIÓN</string>
     <string name="cfg_tiempos_titulo">Tiempos de Válvula y Retardo</string>
     <string name="cfg_tiempo_max_valvula">Tiempo Máx. Válvula (ms)</string>
@@ -266,8 +268,18 @@
     <string name="cfg_operacion_titulo">Operación, Audio y Seguridad</string>
     <string name="cfg_plantar_dgps">Plantar con DGPS / RTK</string>
     <string name="cfg_sonido_habilitado">Sonido Habilitado</string>
-    <string name="cfg_mostrar_mapa_ign">Mapa IGN (PNOA)</string>
+    <string name="cfg_tipo_mapa_ign">Mapa de fondo (IGN)</string>
+    <string name="mapa_tipo_ninguno">Ninguno</string>
+    <string name="mapa_tipo_pnoa">PNOA (ortofoto)</string>
+    <string name="mapa_tipo_base_todo">IGN Base Todo</string>
+    <string name="mapa_tipo_base_gris">IGN Base Gris</string>
+    <string name="mapa_tipo_base_simplificado">IGN Base Simplificado</string>
+    <string name="mapa_tipo_mtn">Mapa Ráster (MTN)</string>
+    <string name="mapa_tipo_mdt">Relieve (MDT)</string>
     <string name="mapa_ign_atribucion">OrtoPNOA CC-BY 4.0 scne.es</string>
+    <string name="mapa_ign_base_atribucion">IGN Base CC-BY 4.0 scne.es</string>
+    <string name="mapa_ign_mtn_atribucion">MTN IGN CC-BY 4.0 scne.es</string>
+    <string name="mapa_ign_mdt_atribucion">MDT IGN CC-BY 4.0 scne.es</string>
     <string name="cfg_can_titulo">Bus CAN (CANopen) - Velocidad (bps)</string>
 
     <!-- Panel de diagnóstico -->

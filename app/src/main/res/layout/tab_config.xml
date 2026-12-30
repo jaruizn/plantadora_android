@@ -387,18 +387,9 @@
                         android:id="@+id/chkSonidoHabilitado"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1.1"
+                        android:layout_weight="1.2"
                         android:checked="true"
                         android:text="@string/cfg_sonido_habilitado"
-                        android:textSize="12sp" />
-
-                    <CheckBox
-                        android:id="@+id/chkMostrarMapaIgn"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1.1"
-                        android:checked="false"
-                        android:text="@string/cfg_mostrar_mapa_ign"
                         android:textSize="12sp" />
 
                     <Button
@@ -410,6 +401,38 @@
                         android:text="ESPAÑOL"
                         android:textColor="#FFFFFF"
                         android:textSize="12sp" />
+
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:text="@string/cfg_tipo_mapa_ign"
+                        android:textColor="#546E7A"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="300dp"
+                        android:layout_height="wrap_content"
+                        android:background="#FAFAFA"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="2dp">
+
+                        <com.agrocontrol.plantadora.ui.components.ImmersiveSpinner
+                            android:id="@+id/spTipoMapaIgn"
+                            android:layout_width="match_parent"
+                            android:layout_height="40dp"
+                            android:spinnerMode="dropdown" />
+                    </LinearLayout>
 
                 </LinearLayout>
 

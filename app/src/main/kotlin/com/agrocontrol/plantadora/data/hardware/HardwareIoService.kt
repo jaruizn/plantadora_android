@@ -280,6 +280,7 @@ class HardwareIoService(
             sensor1 = entrada1(),
             sensor2 = entrada2(),
             valvulaActiva = ax.getDigitalOutput(Ax021911Api.OUTPUT_SALIDA_1),
+            valvula2Activa = ax.getDigitalOutput(Ax021911Api.OUTPUT_SALIDA_2),
             desplazadorIzq = ax.getDigitalOutput(Ax021911Api.OUTPUT_DESPLAZADOR_IZQ),
             desplazadorDer = ax.getDigitalOutput(Ax021911Api.OUTPUT_DESPLAZADOR_DER),
             puertoControlAbierto = can.isOpen || ax.configured,

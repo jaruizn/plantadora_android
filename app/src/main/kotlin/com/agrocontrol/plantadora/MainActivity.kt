@@ -40,6 +40,7 @@ import com.agrocontrol.plantadora.telemetry.CrashReporter
 import com.agrocontrol.plantadora.ui.EstadoApp
 import com.agrocontrol.plantadora.ui.GuidanceViewModel
 import com.agrocontrol.plantadora.ui.SoundLayoutInflater
+import com.agrocontrol.plantadora.ui.components.IgnMapType
 import com.agrocontrol.plantadora.ui.dialogs.DialogsManager
 import com.google.android.material.tabs.TabLayout
 import kotlinx.coroutines.launch
@@ -297,6 +298,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setupImmersiveMode() {
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         WindowCompat.getInsetsController(window, window.decorView).apply {
             hide(WindowInsetsCompat.Type.systemBars())
             systemBarsBehavior =
@@ -684,6 +686,15 @@ class MainActivity : AppCompatActivity() {
     private fun setupTabConfigControls() {
         val cfg = binding.tabConfigView
 
+        val mapaAdapter = ArrayAdapter(
+            this,
+            android.R.layout.simple_spinner_item,
+            IgnMapType.entries.map { getString(it.labelResId) }
+        ).apply {
+            setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item)
+        }
+        cfg.spTipoMapaIgn.adapter = mapaAdapter
+
         cfg.btnIdioma.setOnClickListener {
             val actualCodigo = normalizarCodigoIdioma(cfg.btnIdioma.text.toString())
             val nuevoCodigo = if (actualCodigo == "es") "en" else "es"
@@ -736,6 +747,7 @@ class MainActivity : AppCompatActivity() {
                 cfg.rbCan1000k.id -> 1_000_000
                 else -> 500_000
             }
+            val tipoMapa = IgnMapType.entries.getOrElse(cfg.spTipoMapaIgn.selectedItemPosition) { IgnMapType.NONE }
             val mod = viewModel.configuracion.value.copy(
                 valvulaMaximo = cfg.etValvulaMaximo.text.toString().toIntOrNull() ?: 5000,
                 pulsoMinimo = cfg.etPulsoMinimo.text.toString().toIntOrNull() ?: 200,
@@ -747,7 +759,8 @@ class MainActivity : AppCompatActivity() {
                 extrapolacionPuntos = cfg.etExtrapolacionPuntos.text.toString().toIntOrNull() ?: 20,
                 plantarConDgps = cfg.chkPlantarConDgps.isChecked,
                 sonidoHabilitado = cfg.chkSonidoHabilitado.isChecked,
-                mostrarMapaIgn = cfg.chkMostrarMapaIgn.isChecked,
+                mostrarMapaIgn = tipoMapa.isEnabled,
+                tipoMapaIgn = tipoMapa.name,
                 idioma = normalizarCodigoIdioma(cfg.btnIdioma.text.toString()),
                 canBaudRate = canBaudRate,
             )
@@ -821,6 +834,7 @@ class MainActivity : AppCompatActivity() {
                         b.tvSensor1.text = formatIndicador(getString(R.string.status_sensor_1), hw.sensor1)
                         b.tvSensor2.text = formatIndicador(getString(R.string.status_sensor_2), hw.sensor2)
                         b.tvValvula.text = formatIndicador(getString(R.string.status_valvula_1), hw.valvulaActiva)
+                        b.tvValvula2.text = formatIndicador(getString(R.string.status_valvula_2), hw.valvula2Activa)
 
                         b.tvDesplazadorIzq.setTextColor(if (hw.desplazadorIzq) colorOn else colorFlechaOff)
                         b.tvDesplazadorDer.setTextColor(if (hw.desplazadorDer) colorOn else colorFlechaOff)
@@ -988,8 +1002,12 @@ class MainActivity : AppCompatActivity() {
                         xml.etExtrapolacionPuntos.setText(cfg.extrapolacionPuntos.toString())
                         xml.chkPlantarConDgps.isChecked = cfg.plantarConDgps
                         xml.chkSonidoHabilitado.isChecked = cfg.sonidoHabilitado
-                        xml.chkMostrarMapaIgn.isChecked = cfg.mostrarMapaIgn
-                        binding.tabTrabajoView.panelIzquierdoView.mostrarMapaIgn = cfg.mostrarMapaIgn
+                        val tipoMapa = IgnMapType.fromConfigValue(cfg.tipoMapaIgnEfectivo(), cfg.mostrarMapaIgn)
+                        val tipoMapaIdx = IgnMapType.entries.indexOf(tipoMapa).coerceAtLeast(0)
+                        if (xml.spTipoMapaIgn.selectedItemPosition != tipoMapaIdx) {
+                            xml.spTipoMapaIgn.setSelection(tipoMapaIdx)
+                        }
+                        binding.tabTrabajoView.panelIzquierdoView.tipoMapaIgn = tipoMapa
                         xml.btnIdioma.text = if (normalizarCodigoIdioma(cfg.idioma) == "en") "ENGLISH" else "ESPAÑOL"
                         when (cfg.canBaudRate) {
                             125_000 -> xml.rbCan125k.isChecked = true

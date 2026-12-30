@@ -82,6 +82,7 @@ data class EstadoHardware(
     val sensor1: Boolean = false,
     val sensor2: Boolean = false,
     val valvulaActiva: Boolean = false,
+    val valvula2Activa: Boolean = false,
     val desplazadorIzq: Boolean = false,
     val desplazadorDer: Boolean = false,
     val puertoControlAbierto: Boolean = false,

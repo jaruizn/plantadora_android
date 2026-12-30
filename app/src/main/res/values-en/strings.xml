@@ -167,9 +167,11 @@
     <string name="status_sensor_1">Sensor 1</string>
     <string name="status_sensor_2">Sensor 2</string>
     <string name="status_valvula_1">Valve 1</string>
+    <string name="status_valvula_2">Valve 2</string>
     <string name="status_sensor_1_default">Sensor 1 ●</string>
     <string name="status_sensor_2_default">Sensor 2 ●</string>
     <string name="status_valvula_1_default">Valve 1 ●</string>
+    <string name="status_valvula_2_default">Valve 2 ●</string>
     <string name="status_trabajo_fmt">JOB: %1$s</string>
     <string name="status_ancho_fmt">WIDTH: %1$.2f m</string>
     <string name="status_distancia_fmt">SPACING: %1$.2f m</string>
@@ -225,7 +227,7 @@
     <string name="puertos_titulo">PORTS &amp; HARDWARE SETTINGS</string>
     <string name="btn_guardar_puertos">SAVE PORTS</string>
     <string name="puertos_receptor_gps">GPS Receiver (NMEA)</string>
-    <string name="puertos_debug">DEBUG (panelDiag)</string>
+    <string name="puertos_debug">DEBUG</string>
     <string name="btn_simular_fichero">SIMULATE FILE</string>
     <string name="btn_parar_simulacion">STOP SIMULATION</string>
     <string name="btn_escuchar_nmea">LISTEN NMEA</string>
@@ -266,8 +268,18 @@
     <string name="cfg_operacion_titulo">Operation, Audio &amp; Safety</string>
     <string name="cfg_plantar_dgps">Plant with DGPS / RTK</string>
     <string name="cfg_sonido_habilitado">Sound Enabled</string>
-    <string name="cfg_mostrar_mapa_ign">IGN Map (PNOA)</string>
+    <string name="cfg_tipo_mapa_ign">Background map (IGN)</string>
+    <string name="mapa_tipo_ninguno">None</string>
+    <string name="mapa_tipo_pnoa">PNOA (orthophoto)</string>
+    <string name="mapa_tipo_base_todo">IGN Base All</string>
+    <string name="mapa_tipo_base_gris">IGN Base Gray</string>
+    <string name="mapa_tipo_base_simplificado">IGN Base Simplified</string>
+    <string name="mapa_tipo_mtn">Raster Map (MTN)</string>
+    <string name="mapa_tipo_mdt">Relief (MDT)</string>
     <string name="mapa_ign_atribucion">OrtoPNOA CC-BY 4.0 scne.es</string>
+    <string name="mapa_ign_base_atribucion">IGN Base CC-BY 4.0 scne.es</string>
+    <string name="mapa_ign_mtn_atribucion">MTN IGN CC-BY 4.0 scne.es</string>
+    <string name="mapa_ign_mdt_atribucion">MDT IGN CC-BY 4.0 scne.es</string>
     <string name="cfg_can_titulo">CAN Bus (CANopen) - Baud Rate (bps)</string>
 
     <!-- Diagnostics panel -->
