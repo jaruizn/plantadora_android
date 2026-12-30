@@ -43,6 +43,9 @@ class GpsProcessor(
         private const val SEMIMINOR_AXIS = SEMIMAJOR_AXIS * (1.0 - FLATTENING)
         private val SQUARED_ECC = (SEMIMAJOR_AXIS * SEMIMAJOR_AXIS - SEMIMINOR_AXIS * SEMIMINOR_AXIS) /
             (SEMIMAJOR_AXIS * SEMIMAJOR_AXIS)
+        private const val EXTERNAL_SPEED_TIMEOUT_MS = 2_000L
+        private const val STATIONARY_TIMEOUT_MS = 2_000L
+        private const val MS_PER_DAY = 86_400_000
     }
 
     private val _estado = MutableStateFlow(EstadoCinematico())
@@ -78,6 +81,7 @@ class GpsProcessor(
     private val angleBuffer = AngleBuffer(configuracion.medidasRumbo.coerceIn(1, 100))
     private var puntoAnteriorRumbo = PointD()
     private var tiempoAnteriorRumboMs = 0
+    private var tiempoAnteriorRumboAhoraMs = 0L
     private var hasPrevRumboPoint = false
 
     // Para interpolación (dead-reckoning)
@@ -93,6 +97,8 @@ class GpsProcessor(
     // Fuentes externas de velocidad/rumbo
     @Volatile private var velocidadRmc: Double? = null
     @Volatile private var velocidadVtg: Double? = null
+    @Volatile private var ultimoRmcMs = 0L
+    @Volatile private var ultimoVtgMs = 0L
     @Volatile private var rumboVtg: Double? = null
     @Volatile private var rumboHdt: Double? = null
 
@@ -143,7 +149,7 @@ class GpsProcessor(
             age = gga.age
 
             transformToUtm(gga.latitud, gga.longitud, gga.fixQuality, ahora)
-            calcRumbo(gga.timeMs)
+            calcRumbo(gga.timeMs, ahora)
             aplicarTransformacionPuntoPlantado()
             publicarEstado()
         }
@@ -182,11 +188,23 @@ class GpsProcessor(
     }
 
     override fun procesarRmc(velocidadKm: Double, rumbo: Double, timeMs: Int) {
-        velocidadRmc = if (velocidadKm < 0) -velocidadKm else velocidadKm
+        synchronized(stateLock) {
+            velocidadRmc = if (velocidadKm < 0) -velocidadKm else velocidadKm
+            ultimoRmcMs = System.currentTimeMillis()
+            if (inicializado) {
+                publicarEstado()
+            }
+        }
     }
 
     override fun procesarVtg(velocidadKm: Double, rumboVerdadero: Double) {
-        velocidadVtg = if (velocidadKm < 0) -velocidadKm else velocidadKm
+        synchronized(stateLock) {
+            velocidadVtg = if (velocidadKm < 0) -velocidadKm else velocidadKm
+            ultimoVtgMs = System.currentTimeMillis()
+            if (inicializado) {
+                publicarEstado()
+            }
+        }
     }
 
     override fun procesarHdt(heading: Double) {
@@ -194,16 +212,31 @@ class GpsProcessor(
     }
 
     override fun resetGps() {
-        inicializado = false
-        hasPrevRumboPoint = false
-        rumboCalculado = 0.0
-        velocidadCalculada = 0.0
-        rumboVtg = null
-        rumboHdt = null
-        angleBuffer.clear()
+        synchronized(stateLock) {
+            inicializado = false
+            hasPrevRumboPoint = false
+            tiempoAnteriorRumboMs = 0
+            tiempoAnteriorRumboAhoraMs = 0L
+            rumboCalculado = 0.0
+            velocidadCalculada = 0.0
+            velocidadRmc = null
+            velocidadVtg = null
+            ultimoRmcMs = 0L
+            ultimoVtgMs = 0L
+            rumboVtg = null
+            rumboHdt = null
+            angleBuffer.clear()
+        }
     }
 
-    override fun velocidad(): Double = velocidadRmc ?: velocidadVtg ?: velocidadCalculada
+    override fun velocidad(): Double {
+        val now = System.currentTimeMillis()
+        val rmc = velocidadRmc?.takeIf { now - ultimoRmcMs <= EXTERNAL_SPEED_TIMEOUT_MS }
+        if (rmc != null) return rmc
+        val vtg = velocidadVtg?.takeIf { now - ultimoVtgMs <= EXTERNAL_SPEED_TIMEOUT_MS }
+        if (vtg != null) return vtg
+        return velocidadCalculada
+    }
 
     override fun rumbo(): Double = rumboCalculado
 
@@ -276,7 +309,7 @@ class GpsProcessor(
         }
     }
 
-    private fun calcRumbo(timeMs: Int) {
+    private fun calcRumbo(timeMs: Int, ahoraMs: Long) {
         puntoActualRumbo.x = xGpsBase
         puntoActualRumbo.y = yGpsBase
         puntoActualRumbo.z = zGps
@@ -286,15 +319,24 @@ class GpsProcessor(
                 puntoAnteriorRumbo.y = yGpsBase
                 puntoAnteriorRumbo.z = zGps
                 tiempoAnteriorRumboMs = timeMs
+                tiempoAnteriorRumboAhoraMs = ahoraMs
                 hasPrevRumboPoint = true
             }
             return
         }
 
+        var dtGga = timeMs - tiempoAnteriorRumboMs
+        if (dtGga < -(MS_PER_DAY / 2)) dtGga += MS_PER_DAY
+        val dtEfectivoMs = if (dtGga > 0) {
+            dtGga.toLong()
+        } else {
+            ahoraMs - tiempoAnteriorRumboAhoraMs
+        }
+
         val distancia = puntoActualRumbo.distanceXY(puntoAnteriorRumbo)
         if (distancia > 0.50) {
-            if (timeMs > tiempoAnteriorRumboMs) {
-                velocidadCalculada = distancia * 3600.0 / (timeMs - tiempoAnteriorRumboMs)
+            if (dtEfectivoMs > 0L) {
+                velocidadCalculada = distancia * 3600.0 / dtEfectivoMs
             }
             val radians = atan2(xGpsBase - puntoAnteriorRumbo.x, yGpsBase - puntoAnteriorRumbo.y)
             var r = Math.toDegrees(radians)
@@ -307,6 +349,9 @@ class GpsProcessor(
             puntoAnteriorRumbo.y = yGpsBase
             puntoAnteriorRumbo.z = zGps
             tiempoAnteriorRumboMs = timeMs
+            tiempoAnteriorRumboAhoraMs = ahoraMs
+        } else if (dtEfectivoMs > STATIONARY_TIMEOUT_MS) {
+            velocidadCalculada = 0.0
         }
     }
 

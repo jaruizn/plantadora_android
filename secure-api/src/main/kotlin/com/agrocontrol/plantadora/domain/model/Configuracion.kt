@@ -66,6 +66,7 @@ data class Configuracion(
     /** Número de puntos intermedios a interpolar entre fixes GPS */
     var extrapolacionPuntos: Int = 3,
     var sonidoHabilitado: Boolean = true,
+    var mostrarMapaIgn: Boolean = false,
     var idioma: String = "es",
     var clave: String = "2468",
 

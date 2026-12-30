@@ -266,6 +266,8 @@
     <string name="cfg_operacion_titulo">Operation, Audio &amp; Safety</string>
     <string name="cfg_plantar_dgps">Plant with DGPS / RTK</string>
     <string name="cfg_sonido_habilitado">Sound Enabled</string>
+    <string name="cfg_mostrar_mapa_ign">IGN Map (PNOA)</string>
+    <string name="mapa_ign_atribucion">OrtoPNOA CC-BY 4.0 scne.es</string>
     <string name="cfg_can_titulo">CAN Bus (CANopen) - Baud Rate (bps)</string>
 
     <!-- Diagnostics panel -->

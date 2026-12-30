@@ -387,16 +387,25 @@
                         android:id="@+id/chkSonidoHabilitado"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1.2"
+                        android:layout_weight="1.1"
                         android:checked="true"
                         android:text="@string/cfg_sonido_habilitado"
+                        android:textSize="12sp" />
+
+                    <CheckBox
+                        android:id="@+id/chkMostrarMapaIgn"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1.1"
+                        android:checked="false"
+                        android:text="@string/cfg_mostrar_mapa_ign"
                         android:textSize="12sp" />
 
                     <Button
                         android:id="@+id/btnIdioma"
                         android:layout_width="0dp"
                         android:layout_height="48dp"
-                        android:layout_weight="1"
+                        android:layout_weight="0.9"
                         android:backgroundTint="#455A64"
                         android:text="ESPAÑOL"
                         android:textColor="#FFFFFF"

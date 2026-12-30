@@ -15,6 +15,9 @@ import com.agrocontrol.plantadora.domain.model.Plantadora
 import com.agrocontrol.plantadora.domain.model.PointD
 import com.agrocontrol.plantadora.domain.model.Punto
 import com.agrocontrol.plantadora.domain.model.TramaGGA
+import com.agrocontrol.plantadora.domain.model.TramaHDT
+import com.agrocontrol.plantadora.domain.model.TramaRMC
+import com.agrocontrol.plantadora.domain.model.TramaVTG
 import com.agrocontrol.plantadora.domain.model.Vector3D
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -350,6 +353,69 @@ class VehicleTransformAndImuTest {
         engine.actualizarPosicion(Punto(0.15, 0.7), 3.6, 1.0, malla, plantadora, campo, 0.0, true, usarEjePatron = true)
         assertTrue(engine.estadoPlantado.value.signoPosicion > 0.0)
         assertEquals(0.15, engine.estadoPlantado.value.desviacionLateral, 1e-9)
+    }
+
+    @Test
+    fun `NmeaParser parses VTG speed even when heading field is empty`() {
+        val raw = "\$GPVTG,,T,,M,2.50,N,4.63,K,D"
+        val checksum = raw.substring(1).fold(0) { acc, c -> acc xor c.code }
+        val nmea = "$raw*${Integer.toHexString(checksum).padStart(2, '0').uppercase()}"
+        val trama = NmeaParser.parsear(nmea) as TramaVTG
+        assertEquals(4.63, trama.velocidadKm, 1e-6)
+        assertEquals(0.0, trama.rumboVerdadero, 1e-6)
+    }
+
+    @Test
+    fun `GpsProcessor computes speed from GGA-only fixes and publishes VTG immediately`() {
+        val proc = GpsProcessor(Configuracion())
+        // GGA without advancing timeMs falls back to ahoraMs
+        proc.procesarGga(GgaData(41.65600, -4.72896, 650.0, FixQuality.RTK, timeMs = 0), ahora = 1000L)
+        // ~11.1 m North in 10 seconds -> ~4.0 km/h
+        proc.procesarGga(GgaData(41.65610, -4.72896, 650.0, FixQuality.RTK, timeMs = 0), ahora = 11000L)
+        assertTrueInRange(proc.estado.value.velocidad, 3.5, 4.5)
+
+        // Stationary for >2 s drops calculated speed back to 0
+        proc.procesarGga(GgaData(41.65610, -4.72896, 650.0, FixQuality.RTK, timeMs = 0), ahora = 14000L)
+        assertEquals(0.0, proc.estado.value.velocidad, 1e-6)
+
+        // procesarVtg publishes immediately into estado StateFlow
+        proc.procesarVtg(velocidadKm = 4.5, rumboVerdadero = 90.0)
+        assertEquals(4.5, proc.estado.value.velocidad, 1e-6)
+    }
+
+    private fun withChecksum(raw: String): String {
+        val checksum = raw.substring(1).fold(0) { acc, c -> acc xor c.code }
+        return "$raw*${Integer.toHexString(checksum).padStart(2, '0').uppercase()}"
+    }
+
+    @Test
+    fun `NmeaParser parses GGA VTG RMC and HDT with comma decimals`() {
+        val vtgRaw = "\$GPVTG,1,69,T,1,69,M,0,65,N,1,20,K"
+        val vtg = NmeaParser.parsear(withChecksum(vtgRaw)) as TramaVTG
+        assertEquals(1.69, vtg.rumboVerdadero, 1e-6)
+        assertEquals(1.20, vtg.velocidadKm, 1e-6)
+
+        val ggaRaw = "\$GPGGA,134401.60,4151.1434978,N,00157.6506435,W,4,08,1,8,100,00,M,50,00,M,30,0000"
+        val gga = NmeaParser.parsear(withChecksum(ggaRaw)) as TramaGGA
+        assertEquals(41.8523916, gga.data.latitud, 1e-5)
+        assertEquals(-1.9608441, gga.data.longitud, 1e-5)
+        assertEquals(FixQuality.RTK, gga.data.fixQuality)
+        assertEquals(8, gga.data.sats)
+        assertEquals(1.8, gga.data.hdop, 1e-6)
+        assertEquals(100.0, gga.data.altitud, 1e-6)
+        assertEquals(50.0, gga.data.undulation, 1e-6)
+        assertEquals(30.0, gga.data.age, 1e-6)
+
+        val rmcRaw = "\$GPRMC,134401,60,A,4151,1434978,N,00157,6506435,W,2,50,90,0,291226,0,0,W"
+        val rmc = NmeaParser.parsear(withChecksum(rmcRaw)) as TramaRMC
+        assertEquals(41.8523916, rmc.latitud, 1e-5)
+        assertEquals(-1.9608441, rmc.longitud, 1e-5)
+        assertEquals(2.50 * 1.852, rmc.velocidadKm, 1e-4)
+        assertEquals(90.0, rmc.rumbo, 1e-6)
+
+        val hdtRaw = "\$GPHDT,123,45,T"
+        val hdt = NmeaParser.parsear(withChecksum(hdtRaw)) as TramaHDT
+        assertEquals(123.45, hdt.heading, 1e-6)
     }
 
     private fun assertTrueInRange(value: Double, min: Double, max: Double) {

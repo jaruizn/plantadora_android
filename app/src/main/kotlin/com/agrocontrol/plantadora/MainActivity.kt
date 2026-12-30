@@ -34,6 +34,7 @@ import com.agrocontrol.plantadora.domain.model.FixQuality
 import com.agrocontrol.plantadora.domain.model.Matrix2D
 import com.agrocontrol.plantadora.domain.model.Patron
 import com.agrocontrol.plantadora.domain.model.Plantadora
+import com.agrocontrol.plantadora.domain.model.Punto
 import com.agrocontrol.plantadora.security.LicenseManager
 import com.agrocontrol.plantadora.telemetry.CrashReporter
 import com.agrocontrol.plantadora.ui.EstadoApp
@@ -746,6 +747,7 @@ class MainActivity : AppCompatActivity() {
                 extrapolacionPuntos = cfg.etExtrapolacionPuntos.text.toString().toIntOrNull() ?: 20,
                 plantarConDgps = cfg.chkPlantarConDgps.isChecked,
                 sonidoHabilitado = cfg.chkSonidoHabilitado.isChecked,
+                mostrarMapaIgn = cfg.chkMostrarMapaIgn.isChecked,
                 idioma = normalizarCodigoIdioma(cfg.btnIdioma.text.toString()),
                 canBaudRate = canBaudRate,
             )
@@ -784,6 +786,7 @@ class MainActivity : AppCompatActivity() {
                         lastUiCinemaMs = now
                         actualizarBarraGps(cinema)
                         actualizarPanelDiagnostico(cinema)
+                        actualizarPanelIzquierdo(cinema)
                     }
                 }
 
@@ -835,9 +838,10 @@ class MainActivity : AppCompatActivity() {
                         val desvio = pl.desviacionLateral * (if (pl.signoPosicion > 0) 100.0 else -100.0)
                         binding.tabTrabajoView.barraLucesLed.desviacionCm = desvio
 
-                        val mat = buildPanelMatrix()
+                        val cinema = viewModel.estadoCinematico.value
                         val mallaActual = viewModel.malla.value
-                        binding.tabTrabajoView.panelIzquierdoView.actualizarDatos(mallaActual, mat)
+                        val mat = buildPanelMatrix(cinema)
+                        actualizarPanelIzquierdo(cinema, mallaActual, mat)
                         binding.tabTrabajoView.panelDerechoView.actualizarDatos(
                             puntos = mallaActual,
                             estado = pl,
@@ -859,8 +863,9 @@ class MainActivity : AppCompatActivity() {
                 // Malla de puntos
                 launch {
                     viewModel.malla.collect { malla ->
-                        val mat = buildPanelMatrix()
-                        binding.tabTrabajoView.panelIzquierdoView.actualizarDatos(malla, mat)
+                        val cinema = viewModel.estadoCinematico.value
+                        val mat = buildPanelMatrix(cinema)
+                        actualizarPanelIzquierdo(cinema, malla, mat)
                         binding.tabTrabajoView.panelDerechoView.actualizarDatos(
                             puntos = malla,
                             estado = viewModel.estadoPlantado.value,
@@ -983,6 +988,8 @@ class MainActivity : AppCompatActivity() {
                         xml.etExtrapolacionPuntos.setText(cfg.extrapolacionPuntos.toString())
                         xml.chkPlantarConDgps.isChecked = cfg.plantarConDgps
                         xml.chkSonidoHabilitado.isChecked = cfg.sonidoHabilitado
+                        xml.chkMostrarMapaIgn.isChecked = cfg.mostrarMapaIgn
+                        binding.tabTrabajoView.panelIzquierdoView.mostrarMapaIgn = cfg.mostrarMapaIgn
                         xml.btnIdioma.text = if (normalizarCodigoIdioma(cfg.idioma) == "en") "ENGLISH" else "ESPAÑOL"
                         when (cfg.canBaudRate) {
                             125_000 -> xml.rbCan125k.isChecked = true
@@ -1106,14 +1113,38 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun buildPanelMatrix(): Matrix2D {
-        val plLocal = viewModel.puntoLocal.value
-        val rumbo = viewModel.estadoCinematico.value.rumbo
-        val rotPatron = viewModel.patron.value?.rotacion ?: 0.0
+    private fun buildPanelMatrix(cinema: EstadoCinematico = viewModel.estadoCinematico.value): Matrix2D {
+        val patron = viewModel.patron.value
+        val plLocal = if (patron != null &&
+            patron.estado == Patron.EstadoPatron.CON_PUNTO_B &&
+            (cinema.utmX != 0.0 || cinema.utmY != 0.0)
+        ) {
+            Punto(cinema.utmX, cinema.utmY).also { patron.transformarPunto(it) }
+        } else {
+            viewModel.puntoLocal.value
+        }
+        val rotPatron = patron?.rotacion ?: 0.0
         return Matrix2D().apply {
             translate(-plLocal.x, -plLocal.y)
-            rotate(rumbo - rotPatron)
+            rotate(cinema.rumbo - rotPatron)
         }
+    }
+
+    private fun actualizarPanelIzquierdo(
+        cinema: EstadoCinematico,
+        malla: List<Punto> = viewModel.malla.value,
+        matrix: Matrix2D = buildPanelMatrix(cinema)
+    ) {
+        binding.tabTrabajoView.panelIzquierdoView.actualizarDatos(
+            puntos = malla,
+            matrix = matrix,
+            utmX = cinema.utmX,
+            utmY = cinema.utmY,
+            huso = cinema.huso,
+            latitud = cinema.latitud,
+            longitud = cinema.longitud,
+            rumbo = cinema.rumbo
+        )
     }
 
     private fun actualizarBarraGps(cinema: EstadoCinematico) {
